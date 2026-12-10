@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, CheckCircle2, Circle, Download, Lock, ListChecks } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Maximize2, Circle, Download, Lock, ListChecks } from "lucide-react";
 import { requireMember } from "@/lib/auth";
 import { getCurriculum } from "@/lib/data";
 import { videoEmbed } from "@/lib/utils";
@@ -69,6 +69,11 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
               <video src={embed.src} controls controlsList="nodownload" className="h-full w-full" />
             )}
           </div>
+        )}
+        {embed?.external && (
+          <a href={embed.external} target="_blank" rel="noopener noreferrer" className="-mt-3 inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink">
+            <Maximize2 size={14} /> Ver en pantalla completa
+          </a>
         )}
 
         <div className="flex flex-wrap items-start justify-between gap-4">
