@@ -86,6 +86,10 @@ export function LockedCard({ title, description }: { title: string; description?
   );
 }
 
+/** Formación-carpeta del Círculo privado: no sale en la parrilla, sus hijas se ven en /formacion/circulo-privado. */
+export const CIRCULO_TITLE = "Círculo privado";
+export const isCirculo = (c: Course) => c.title === CIRCULO_TITLE && !c.parent_id;
+
 /** Ids de una formación y todas sus formaciones hijas. */
 export function courseTree(courses: Course[], id: string): Set<string> {
   const ids = new Set([id]);

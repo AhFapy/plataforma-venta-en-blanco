@@ -1,7 +1,7 @@
 import { requireMember } from "@/lib/auth";
 import { getCurriculum } from "@/lib/data";
 import { PageHeader } from "@/components/PageHeader";
-import { CourseCard, CirculoCard, courseTree } from "@/components/CourseCard";
+import { CourseCard, CirculoCard, courseTree, isCirculo } from "@/components/CourseCard";
 
 export const metadata = { title: "Formación" };
 
@@ -10,7 +10,7 @@ export default async function Formacion() {
   const cur = await getCurriculum(supabase, profile);
   const visibleIds = new Set(cur.courses.map((c) => c.id));
   // Solo las formaciones de primer nivel; las hijas se ven dentro de su formación padre
-  const top = cur.courses.filter((c) => !c.parent_id || !visibleIds.has(c.parent_id));
+  const top = cur.courses.filter((c) => (!c.parent_id || !visibleIds.has(c.parent_id)) && !isCirculo(c));
 
   return (
     <div className="fade-in">

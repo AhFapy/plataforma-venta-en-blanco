@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { CheckCircle2, Circle, Lock, ArrowLeft, ListChecks } from "lucide-react";
 import { requireMember } from "@/lib/auth";
 import { getCurriculum } from "@/lib/data";
 import { ProgressBar } from "@/components/Progress";
 import { isNew } from "@/lib/utils";
 import { SearchFilter } from "@/components/SearchFilter";
-import { CourseCard, courseTree } from "@/components/CourseCard";
+import { CourseCard, courseTree, isCirculo } from "@/components/CourseCard";
 
 export default async function CoursePage({ params }: { params: Promise<{ courseId: string }> }) {
   const { courseId } = await params;
@@ -14,6 +14,7 @@ export default async function CoursePage({ params }: { params: Promise<{ courseI
   const cur = await getCurriculum(supabase, profile);
   const course = cur.courses.find((c) => c.id === courseId);
   if (!course) notFound();
+  if (isCirculo(course)) redirect("/formacion/circulo-privado");
   const mods = cur.modules.filter((m) => m.course_id === course.id);
   const children = cur.courses.filter((c) => c.parent_id === course.id);
   const parent = course.parent_id ? cur.courses.find((c) => c.id === course.parent_id) : undefined;
@@ -28,7 +29,7 @@ export default async function CoursePage({ params }: { params: Promise<{ courseI
 
   return (
     <div className="fade-in space-y-8">
-      <Link href={parent ? `/formacion/${parent.id}` : "/formacion"} className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink"><ArrowLeft size={14} /> {parent ? parent.title : "Formación"}</Link>
+      <Link href={parent ? (isCirculo(parent) ? "/formacion/circulo-privado" : `/formacion/${parent.id}`) : "/formacion"} className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink"><ArrowLeft size={14} /> {parent ? parent.title : "Formación"}</Link>
       <div>
         <h1 className="text-[34px] sm:text-[46px] leading-[1.05] font-semibold tracking-[-0.035em]">{course.title}</h1>
         {course.description && <p className="mt-3 text-ink-muted text-lg max-w-2xl">{course.description}</p>}
