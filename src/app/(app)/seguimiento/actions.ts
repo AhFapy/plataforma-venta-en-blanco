@@ -90,3 +90,52 @@ export async function toggleCsmAttendance(eventId: string, userId: string, atten
   revalidatePath("/seguimiento", "layout");
   return { ok: true };
 }
+
+// ───── Hoja: edición en línea ─────
+/** "1.500", "1500,5", "12.5" → número. Punto seguido de 3 cifras = miles. */
+function parseEs(v: string) {
+  let t = v.trim().replace(/[€\s]/g, "") || "0";
+  if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
+  return Number(t);
+}
+const SHEET_FIELDS = ["phase", "track", "goals_3m", "needs", "city", "active_projects", "revenue"] as const;
+type SheetField = (typeof SHEET_FIELDS)[number];
+
+export async function patchFollowupField(userId: string, field: SheetField, raw: string): Promise<R> {
+  if (!SHEET_FIELDS.includes(field)) return { error: "Campo no válido" };
+  const { supabase } = await requireCsm();
+  const v = raw.trim();
+  let value: string | number | null;
+  if (field === "phase") { const n = Number(v); if (![1, 2, 3].includes(n)) return { error: "Fase no válida" }; value = n; }
+  else if (field === "track") value = v === "setter" || v === "closer" ? v : null;
+  else if (field === "active_projects") { const n = parseInt(v || "0", 10); if (!Number.isFinite(n) || n < 0) return { error: "Número no válido" }; value = n; }
+  else if (field === "revenue") { const n = parseEs(v); if (!Number.isFinite(n) || n < 0) return { error: "Importe no válido" }; value = n; }
+  else value = v ? v.slice(0, 2000) : null;
+  const { error } = await supabase.from("followups").update({ [field]: value }).eq("user_id", userId);
+  if (error) return { error: error.message };
+  revalidatePath("/seguimiento", "layout");
+  return { ok: true };
+}
+
+const WEEK_FIELDS = ["contacted", "reply", "roleplays", "booked_calls", "calls_taken", "revenue"] as const;
+type WeekField = (typeof WEEK_FIELDS)[number];
+
+export async function patchWeekly(userId: string, weekStart: string, field: WeekField, raw: string | boolean): Promise<R> {
+  if (!WEEK_FIELDS.includes(field)) return { error: "Campo no válido" };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(weekStart)) return { error: "Semana no válida" };
+  const { supabase } = await requireCsm();
+  let value: string | number | boolean | null;
+  if (field === "contacted") value = raw === true || raw === "true";
+  else if (field === "reply") { const t = String(raw).trim(); value = t ? t.slice(0, 2000) : null; }
+  else {
+    const n = parseEs(String(raw));
+    if (!Number.isFinite(n) || n < 0) return { error: "Número no válido" };
+    value = field === "revenue" ? n : Math.round(n);
+  }
+  const { error } = await supabase.from("csm_weekly")
+    .upsert({ user_id: userId, week_start: weekStart, [field]: value }, { onConflict: "user_id,week_start" });
+  if (error) return { error: error.message };
+  revalidatePath("/seguimiento", "layout");
+  return { ok: true };
+}

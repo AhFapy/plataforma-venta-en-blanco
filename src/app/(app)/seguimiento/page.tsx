@@ -4,7 +4,7 @@ import { requireCsm } from "@/lib/auth";
 import { Avatar } from "@/components/Avatar";
 import { PageHeader } from "@/components/PageHeader";
 import { timeAgo } from "@/lib/utils";
-import { dueCheckins, fmtDay, type Overview } from "@/lib/followup";
+import { dueCheckins, fmtDay, PHASE_BADGE, type Overview } from "@/lib/followup";
 import { StartFollowup } from "./StartFollowup";
 
 export const metadata = { title: "Seguimiento" };
@@ -17,10 +17,10 @@ export default async function FollowupHome({ searchParams }: { searchParams: Pro
   const [{ data }, { data: allStudents }, { data: extra }] = await Promise.all([
     supabase.rpc("followup_overview"),
     supabase.from("profiles").select("id,full_name").eq("role", "alumno").eq("active", true).order("full_name"),
-    supabase.from("followups").select("user_id,onboarding_done,objective_met,goals_3m"),
+    supabase.from("followups").select("user_id,onboarding_done,objective_met,goals_3m,phase"),
   ]);
   const rows = (data ?? []) as Overview[];
-  const ex = new Map((extra ?? []).map((e) => [e.user_id as string, e as { onboarding_done: boolean; objective_met: boolean; goals_3m: string | null }]));
+  const ex = new Map((extra ?? []).map((e) => [e.user_id as string, e as { onboarding_done: boolean; objective_met: boolean; goals_3m: string | null; phase: number }]));
   const tracked = new Set(rows.map((r) => r.user_id));
   const notTracked = (allStudents ?? []).filter((s) => !tracked.has(s.id)).map((s) => ({ id: s.id as string, name: (s.full_name as string) || "—" }));
 
@@ -95,6 +95,7 @@ export default async function FollowupHome({ searchParams }: { searchParams: Pro
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-medium truncate">{r.full_name || r.email}</p>
                   <span className="badge !py-0.5">Mes {r.month}</span>
+                  <span className={`badge !py-0.5 ${PHASE_BADGE[ex.get(r.user_id)?.phase ?? 1]}`}>Fase {ex.get(r.user_id)?.phase ?? 1}</span>
                   {r.at_risk && <span className="badge !py-0.5 !bg-red-50 !text-red-800" title={r.at_risk_manual !== null ? "marcado a mano" : r.risk_reason ?? ""}><AlertTriangle size={11} /> En riesgo</span>}
                   {r.status === "finalizado" && <span className="badge !py-0.5">Finalizado</span>}
                   {!ex.get(r.user_id)?.onboarding_done && <span className="badge !py-0.5 !bg-amber-50 !text-amber-800">Onboarding pendiente</span>}

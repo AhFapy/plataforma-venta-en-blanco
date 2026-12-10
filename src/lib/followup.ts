@@ -45,3 +45,47 @@ export function dueCheckins(o: Pick<Overview, "start_date" | "done_stages" | "st
 
 export const eur = (n: number) => new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(Number(n) || 0);
 export const fmtDay = (s: string) => new Date(s + "T12:00:00Z").toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
+
+// ───── Fases, ronda semanal y retos ─────
+export const PHASES = [
+  { n: 1, label: "Fase 1", short: "Formación y roleplays", goal: "Primer proyecto" },
+  { n: 2, label: "Fase 2", short: "Primer proyecto", goal: "De 0 a 1.000 €/mes" },
+  { n: 3, label: "Fase 3", short: "Escalar", goal: "De 1.000 a 3.000 €/mes" },
+] as const;
+
+/** Lunes (YYYY-MM-DD) de la semana de la fecha dada. */
+export function mondayOf(s?: string | null) {
+  const base = s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? d0(s) : thisWeek().today;
+  return isoDay(new Date(base.getTime() - ((base.getUTCDay() + 6) % 7) * DAY));
+}
+export const addWeeks = (monday: string, n: number) => isoDay(new Date(d0(monday).getTime() + n * 7 * DAY));
+export function weekLabel(monday: string) {
+  const a = d0(monday), b = new Date(a.getTime() + 6 * DAY);
+  const f = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString("es-ES", { ...o, timeZone: "UTC" });
+  return a.getUTCMonth() === b.getUTCMonth()
+    ? `${f(a, { day: "numeric" })}–${f(b, { day: "numeric", month: "short" })}`
+    : `${f(a, { day: "numeric", month: "short" })} – ${f(b, { day: "numeric", month: "short" })}`;
+}
+/** Lunes de las semanas que empiezan dentro del mes (YYYY-MM). */
+export function mondaysOfMonth(ym: string) {
+  const [y, m] = ym.split("-").map(Number);
+  const out: string[] = [];
+  for (let d = new Date(Date.UTC(y, m - 1, 1)); d.getUTCMonth() === m - 1; d = new Date(d.getTime() + DAY))
+    if (d.getUTCDay() === 1) out.push(isoDay(d));
+  return out;
+}
+export const prevMonth = (ym: string, n = -1) => { const [y, m] = ym.split("-").map(Number); return isoDay(new Date(Date.UTC(y, m - 1 + n, 1))).slice(0, 7); };
+export const monthLabel = (ym: string) => d0(ym + "-01").toLocaleDateString("es-ES", { month: "long", year: "numeric", timeZone: "UTC" });
+
+export type Weekly = { user_id: string; week_start: string; contacted: boolean; contacted_at: string | null; reply: string | null; roleplays: number; booked_calls: number; calls_taken: number; revenue: number };
+
+export const PHASE_STYLE: Record<number, string> = {
+  1: "bg-bg-badge text-ink",
+  2: "bg-brand-soft text-brand-deep",
+  3: "bg-ink text-bg",
+};
+export const PHASE_BADGE: Record<number, string> = {
+  1: "!bg-bg-badge !text-ink",
+  2: "!bg-brand-soft !text-brand-deep",
+  3: "!bg-ink !text-bg",
+};
