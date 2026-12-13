@@ -22,6 +22,18 @@ export default async function CirculoPrivado() {
         <ArrowLeft size={14} /> Formación
       </Link>
 
+      {children.length > 0 && (
+        <section className="space-y-4">
+          <p className="label">Dentro del círculo</p>
+          <div className="grid sm:grid-cols-2 gap-4">
+            {children.map((c) => {
+              const ids = courseTree(cur.courses, c.id);
+              return <CourseCard key={c.id} c={c} lessons={cur.ordered.filter((l) => ids.has(l.course.id))} completed={cur.completed} />;
+            })}
+          </div>
+        </section>
+      )}
+
       <div className="aspect-video w-full overflow-hidden rounded-[24px] bg-bg-dark">
         <video src="/circulo-privado.mp4" controls controlsList="nodownload" playsInline preload="metadata" className="h-full w-full" />
       </div>
@@ -39,17 +51,6 @@ export default async function CirculoPrivado() {
         <MessageCircle size={16} /> Quiero mi Plan 10K
       </a>
 
-      {children.length > 0 && (
-        <section className="space-y-4 pt-6 border-t border-line">
-          <p className="label">Dentro del círculo</p>
-          <div className="grid sm:grid-cols-2 gap-4">
-            {children.map((c) => {
-              const ids = courseTree(cur.courses, c.id);
-              return <CourseCard key={c.id} c={c} lessons={cur.ordered.filter((l) => ids.has(l.course.id))} completed={cur.completed} />;
-            })}
-          </div>
-        </section>
-      )}
     </div>
   );
 }
