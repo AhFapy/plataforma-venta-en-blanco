@@ -35,6 +35,7 @@ export default async function Ranking({ searchParams }: { searchParams: Promise<
       {[["ranking", "Ranking"], ["puntos", "Mis puntos y rangos"], ["gana", "Gana puntos"]].map(([id, label]) => (
         <Link key={id} href={`/ranking?t=${id}`} className={`rounded-full px-4 py-2 text-sm ${tabSel === id ? "bg-ink text-bg" : "bg-bg-badge text-ink-muted hover:text-ink"}`}>{label}</Link>
       ))}
+      <Link href="/retos" className="rounded-full px-4 py-2 text-sm bg-bg-badge text-ink-muted hover:text-ink">Retos del mes</Link>
     </div>
   );
 

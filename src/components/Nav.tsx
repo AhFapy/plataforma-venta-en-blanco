@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, PlayCircle, MessagesSquare, CalendarDays, Trophy, Users, Shield, LayoutGrid, NotebookPen, Send, Quote, ClipboardList, Target } from "lucide-react";
+import { Home, PlayCircle, MessagesSquare, CalendarDays, Trophy, Users, Shield, LayoutGrid, NotebookPen, Send, Quote, ClipboardList, Target, Flag } from "lucide-react";
 
 const items: { href: string; label: string; short?: string; icon: typeof Home }[] = [
   { href: "/", label: "Inicio", icon: Home },
@@ -13,6 +13,7 @@ const items: { href: string; label: string; short?: string; icon: typeof Home }[
   { href: "/eventos", label: "Directos", icon: CalendarDays },
   { href: "/hoja-en-blanco", label: "Hoja en Blanco", short: "Hoja", icon: NotebookPen },
   { href: "/ranking", label: "Ranking", icon: Trophy },
+  { href: "/retos", label: "Retos", icon: Flag },
   { href: "/aplicaciones", label: "Aplicaciones", icon: LayoutGrid },
   { href: "/miembros", label: "Miembros", icon: Users },
 ];
@@ -54,7 +55,7 @@ export function BottomNav({ community = 0, entrena = false }: { community?: numb
   const path = usePathname();
   // En móvil no caben 7: Entrena ocupa el sitio de Ranking y lo lleva dentro como pestaña
   const mobile = items
-    .filter((i) => i.href !== "/miembros" && i.href !== "/aplicaciones" && i.href !== "/mensajes" && i.href !== "/testimonios")
+    .filter((i) => i.href !== "/miembros" && i.href !== "/aplicaciones" && i.href !== "/mensajes" && i.href !== "/testimonios" && i.href !== "/retos")
     .map((i) => (entrena && i.href === "/ranking" ? ENTRENA : i));
   return (
     <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-line bg-bg/95 backdrop-blur pb-[max(env(safe-area-inset-bottom),6px)]">
