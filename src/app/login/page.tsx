@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
+import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { Logo } from "@/components/Logo";
 
@@ -10,24 +11,56 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
-  const [step, setStep] = useState<"email" | "code" | "password">("email");
+  const [step, setStep] = useState<"email" | "code" | "password" | "link">("email");
+  const [link, setLink] = useState<{ token_hash: string; type: EmailOtpType } | null>(null);
+  const [cooldown, setCooldown] = useState(0);
+  const [resent, setResent] = useState(false);
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    const e = new URLSearchParams(location.search).get("email");
+    const q = new URLSearchParams(location.search);
+    const e = q.get("email");
     if (e) setEmail(e);
+    const th = q.get("token_hash"), ty = q.get("type");
+    if (th && ty) { setLink({ token_hash: th, type: ty as EmailOtpType }); setStep("link"); }
   }, []);
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
 
-  async function sendCode(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true); setError(null);
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithOtp({
+  async function requestCode() {
+    return createClient().auth.signInWithOtp({
       email: email.trim().toLowerCase(),
       // Solo entran alumnos dados de alta: nadie se registra solo
       options: { shouldCreateUser: false, emailRedirectTo: `${location.origin}/auth/callback` },
     });
+  }
+
+  async function resend() {
+    setLoading(true); setError(null); setResent(false);
+    const { error } = await requestCode();
+    setLoading(false);
+    if (error) { setError(/rate|seconds|security/i.test(error.message) ? "Espera un minuto antes de pedir otro código." : "No hemos podido reenviar el código. Prueba en un minuto."); return; }
+    setCode(""); setResent(true); setCooldown(60);
+  }
+
+  async function confirmLink() {
+    if (!link) return;
+    setLoading(true); setError(null);
+    const { error } = await createClient().auth.verifyOtp({ token_hash: link.token_hash, type: link.type });
+    setLoading(false);
+    if (error) { setError("Este enlace ya no vale. Pide un código nuevo con tu email."); return; }
+    router.replace("/");
+    router.refresh();
+  }
+
+  async function sendCode(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true); setError(null);
+    const { error } = await requestCode();
     setLoading(false);
     if (error) {
       setError(
@@ -37,7 +70,7 @@ export default function LoginPage() {
       );
       return;
     }
-    setStep("code");
+    setStep("code"); setCode(""); setResent(false); setCooldown(60);
   }
 
   async function signInPassword(e: React.FormEvent) {
@@ -56,7 +89,7 @@ export default function LoginPage() {
     const supabase = createClient();
     const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: "email" });
     setLoading(false);
-    if (error) { setError("Código incorrecto o caducado."); return; }
+    if (error) { setError("Ese código no es válido. Usa el del último email «… es tu código para entrar en Venta en Blanco» (no el de otros emails de bienvenida) o pide uno nuevo."); return; }
     router.replace("/");
     router.refresh();
   }
@@ -79,7 +112,19 @@ export default function LoginPage() {
       <section className="flex flex-col justify-center px-6 py-12 sm:px-16">
         <div className="lg:hidden mb-12"><Logo /></div>
         <div className="max-w-sm w-full fade-in">
-          {step === "password" ? (
+          {step === "link" ? (
+            <div className="space-y-5">
+              <h2 className="text-4xl font-semibold tracking-[-0.03em]">Entra a tu <span className="em">plataforma</span></h2>
+              <p className="text-ink-muted">Pulsa para terminar de entrar.</p>
+              {error && <p className="text-sm text-red-700">{error}</p>}
+              <button className="btn btn-brand w-full justify-center" disabled={loading} onClick={confirmLink}>
+                {loading ? "Entrando…" : "Entrar"} <ArrowRight size={16} />
+              </button>
+              <button type="button" className="text-sm text-ink-muted underline" onClick={() => { setStep("email"); setLink(null); setError(null); history.replaceState(null, "", "/login"); }}>
+                Entrar con código por email
+              </button>
+            </div>
+          ) : step === "password" ? (
             <form onSubmit={signInPassword} className="space-y-5">
                             <h2 className="text-4xl font-semibold tracking-[-0.03em]">Entra a tu <span className="em">plataforma</span></h2>
               <input className="input" type="email" required autoFocus autoComplete="email" placeholder="tu@email.com" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -111,15 +156,21 @@ export default function LoginPage() {
           ) : (
             <form onSubmit={verify} className="space-y-5">
                             <h2 className="text-4xl font-semibold tracking-[-0.03em]">Revisa tu <span className="em">email</span></h2>
-              <p className="text-ink-muted">Lo hemos enviado a <b className="text-ink">{email}</b>. Escribe aquí el código o pulsa el enlace del email desde este mismo navegador. Si no aparece, mira en spam o promociones.</p>
+              <p className="text-ink-muted">Lo hemos enviado a <b className="text-ink">{email}</b>. Escribe aquí el código del email «… es tu código para entrar en Venta en Blanco». Si no aparece, mira en spam, correo no deseado o promociones. Si pides otro, usa siempre el último.</p>
               <input className="input text-center text-2xl tracking-[.5em] font-mono" inputMode="numeric" autoComplete="one-time-code" maxLength={8} required autoFocus value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
               {error && <p className="text-sm text-red-700">{error}</p>}
               <button className="btn btn-brand w-full justify-center" disabled={loading || code.length < 6}>
                 {loading ? "Entrando…" : "Entrar"} <ArrowRight size={16} />
               </button>
-              <button type="button" className="text-sm text-ink-muted underline" onClick={() => { setStep("email"); setCode(""); setError(null); }}>
-                Usar otro email
-              </button>
+              {resent && !error && <p className="text-sm text-brand-deep">Te hemos mandado un código nuevo. Usa ese.</p>}
+              <div className="flex items-center justify-between gap-4">
+                <button type="button" className="text-sm text-ink-muted underline disabled:no-underline disabled:opacity-60" disabled={loading || cooldown > 0} onClick={resend}>
+                  {cooldown > 0 ? `Reenviar código (${cooldown}s)` : "Reenviar código"}
+                </button>
+                <button type="button" className="text-sm text-ink-muted underline" onClick={() => { setStep("email"); setCode(""); setError(null); }}>
+                  Usar otro email
+                </button>
+              </div>
             </form>
           )}
         </div>

@@ -1,17 +1,26 @@
 import { NextResponse } from "next/server";
-import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 
-// Enlace mágico del email (alternativa al código)
+// Enlace mágico del email (alternativa al código).
+// Con token_hash NO se verifica aquí: Hotmail/Outlook abren los enlaces del email
+// para escanearlos y eso quemaba el código antes de que el alumno lo usara.
+// Se manda a /login, donde la verificación solo ocurre al pulsar un botón.
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const supabase = await createClient();
   const code = url.searchParams.get("code");
   const token_hash = url.searchParams.get("token_hash");
-  const type = url.searchParams.get("type") as EmailOtpType | null;
+  const type = url.searchParams.get("type");
 
-  if (code) await supabase.auth.exchangeCodeForSession(code);
-  else if (token_hash && type) await supabase.auth.verifyOtp({ token_hash, type });
+  if (token_hash && type) {
+    const to = new URL("/login", url.origin);
+    to.searchParams.set("token_hash", token_hash);
+    to.searchParams.set("type", type);
+    return NextResponse.redirect(to);
+  }
 
+  if (code) {
+    const supabase = await createClient();
+    await supabase.auth.exchangeCodeForSession(code);
+  }
   return NextResponse.redirect(new URL("/", url.origin));
 }
