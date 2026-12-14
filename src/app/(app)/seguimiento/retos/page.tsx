@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Crown, Dumbbell, Gift, Plane, Phone, TrendingUp, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, Crown, Dumbbell, Plane, Phone, TrendingUp, Users } from "lucide-react";
 import { requireCsm } from "@/lib/auth";
 import { PageHeader } from "@/components/PageHeader";
 import { Avatar } from "@/components/Avatar";
@@ -60,7 +60,6 @@ export default async function Retos({ searchParams }: { searchParams: Promise<{ 
           <Head icon={<Dumbbell size={16} />} phase="Fase 1" title="Más roleplays" />
           <Weeks wins={R.fase1Weeks} unit="roleplays" />
           <Prize icon={<Users size={14} />} title="Mentoría grupal de fin de mes" people={R.fase1Group} empty="Aún sin ganadores" />
-          <Prize icon={<Gift size={14} />} title="50 € al que más roleplays haga en el mes" people={R.fase1Month.winner ? [R.fase1Month.winner] : []} note={R.fase1Month.winner ? `${R.fase1Month.value} roleplays` : undefined} empty="Aún sin roleplays" />
         </section>
 
         {/* Fase 2 */}

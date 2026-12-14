@@ -1,7 +1,7 @@
 import { mondaysOfMonth, prevMonth, type Weekly } from "./followup";
 
 // Reglas de los retos mensuales (reunión Ona/Ahmed, 9 dic 2026):
-// · Fase 1: quien más roleplays hace cada semana entra en la mentoría grupal de fin de mes (máx. 4). Quien más hace en el mes: 50 €.
+// · Fase 1: quien más roleplays hace cada semana entra en la mentoría grupal de fin de mes (máx. 4).
 // · Fase 2: setter con más llamadas agendadas y closer con más llamadas hechas en el mes → mentoría 1 a 1 con Javi.
 // · Fase 3: quien más factura cada semana entra en la mentoría grupal de fin de mes. Fuera quien ya pasa de 3.000 €
 //   en el mes y quien estuvo en la grupal de Fase 3 del mes anterior (rotación).
@@ -34,7 +34,6 @@ export function monthResults(ym: string, students: Student[], weekly: Weekly[], 
   const p3 = students.filter((s) => s.phase === 3);
 
   const fase1Weeks: WeekWin[] = weeks.map((w) => ({ week: w, ...top(p1, (s) => get(s.id, w, "roleplays")) }));
-  const fase1Month = top(p1, (s) => sum(s, "roleplays"));
 
   const setter = top(p2.filter((s) => s.track === "setter"), (s) => sum(s, "booked_calls"));
   const closer = top(p2.filter((s) => s.track === "closer"), (s) => sum(s, "calls_taken"));
@@ -45,7 +44,7 @@ export function monthResults(ym: string, students: Student[], weekly: Weekly[], 
 
   const uniq = (ws: WeekWin[]) => [...new Map(ws.filter((w) => w.winner).map((w) => [w.winner!.id, w.winner!])).values()];
   return {
-    weeks, fase1Weeks, fase1Group: uniq(fase1Weeks), fase1Month, setter, closer,
+    weeks, fase1Weeks, fase1Group: uniq(fase1Weeks), setter, closer,
     fase3Weeks, fase3Group: uniq(fase3Weeks), graduated, rotatedOut: p3.filter((s) => prevFase3.has(s.id)),
     sum,
   };

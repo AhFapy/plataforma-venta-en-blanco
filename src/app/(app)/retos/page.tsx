@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, Crown, MessageCircle, PhoneCall, Target, TrendingUp, Users, Wallet } from "lucide-react";
+import { CalendarDays, Crown, MessageCircle, PhoneCall, Target, TrendingUp, Users } from "lucide-react";
 import { requireMember } from "@/lib/auth";
 import { PageHeader } from "@/components/PageHeader";
 import { FASE3_CAP } from "@/lib/retos";
@@ -23,11 +23,9 @@ const FASES: Fase[] = [
     how: [
       "Cada semana (de lunes a domingo) cuenta cuántos roleplays haces.",
       "Quien más roleplays haga en la semana gana esa semana.",
-      "Al acabar el mes se suman todas las semanas para ver quién ha hecho más en el mes.",
     ],
     prizes: [
       { icon: Users, title: "Mentoría grupal de fin de mes", text: "Los ganadores de cada semana entran en una mentoría grupal a final de mes." },
-      { icon: Wallet, title: "50 € para el que más haga en el mes", text: "Quien más roleplays acumule en todo el mes se lleva 50 €." },
     ],
     tone: "bg-bg-badge text-ink", chip: "bg-bg-badge text-ink",
   },
