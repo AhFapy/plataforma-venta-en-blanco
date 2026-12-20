@@ -25,7 +25,9 @@ export function MissionCard({ m, big = false }: { m: M; big?: boolean }) {
       {big && m.image_url && <img src={m.image_url} alt="" className="w-full aspect-[16/9] object-contain bg-[#f3f1ec]" />}
       <div className="p-5 flex flex-col gap-3 flex-1">
         <div className="flex items-start gap-3">
-          {!(big && m.image_url) && (
+          {!big && m.image_url ? (
+            <img src={m.image_url} alt="" className="w-14 h-14 rounded-2xl object-cover shrink-0 bg-[#f3f1ec]" />
+          ) : !(big && m.image_url) && (
             <span className="grid place-items-center w-11 h-11 rounded-2xl bg-bg-dark text-accent shrink-0"><Icon size={20} /></span>
           )}
           <div className="min-w-0 flex-1">
