@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { fmtDate } from "@/lib/utils";
 import { MyTestimonial } from "./MyTestimonial";
 import { Linkify } from "@/components/Linkify";
+import { VideoTestimonials, type VideoTestimonial } from "./VideoTestimonials";
 
 export const metadata = { title: "Testimonios" };
 
@@ -11,9 +12,10 @@ type T = { id: string; body: string; kind: string; published_at: string; author:
 
 export default async function Testimonials() {
   const { supabase, profile } = await requireMember();
-  const [{ data: mine }, { data }] = await Promise.all([
+  const [{ data: mine }, { data }, { data: videos }] = await Promise.all([
     supabase.from("testimonials").select("body,kind,status,review_note").eq("user_id", profile.id).maybeSingle(),
     supabase.from("testimonials").select("id,body,kind,published_at,author:profiles!testimonials_user_id_fkey(full_name,avatar_url)").eq("status", "publicado").order("published_at", { ascending: false }),
+    supabase.from("video_testimonials").select("id,name,title,youtube_id,duration").eq("published", true).order("position"),
   ]);
   const list = (data ?? []) as unknown as T[];
 
@@ -28,8 +30,16 @@ export default async function Testimonials() {
         </section>
       )}
 
+      {(videos?.length ?? 0) > 0 && (
+        <section className="space-y-4">
+          <p className="label">En vídeo</p>
+          <VideoTestimonials items={(videos ?? []) as VideoTestimonial[]} />
+        </section>
+      )}
+
       <section className="space-y-4">
-        {list.length === 0 && <p className="text-ink-muted">Todavía no hay testimonios publicados.</p>}
+        {list.length > 0 && (videos?.length ?? 0) > 0 && <p className="label">Por escrito</p>}
+        {list.length === 0 && (videos?.length ?? 0) === 0 && <p className="text-ink-muted">Todavía no hay testimonios publicados.</p>}
         {list.map((t) => (
           <article key={t.id} className="card p-6 space-y-3">
             <div className="flex items-center gap-3">
