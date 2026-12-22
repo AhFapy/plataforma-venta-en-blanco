@@ -5,16 +5,18 @@ import { getStudents } from "../students";
 import { inviteStudents } from "../actions";
 import { ActionForm, Field } from "../ActionForm";
 import { MemberControls } from "./MemberControls";
+import { CirculoToggle } from "./CirculoToggle";
 
 export const metadata = { title: "Alumnos" };
 
-export default async function AdminStudents({ searchParams }: { searchParams: Promise<{ q?: string; c?: string }> }) {
-  const { q, c } = await searchParams;
+export default async function AdminStudents({ searchParams }: { searchParams: Promise<{ q?: string; c?: string; v?: string }> }) {
+  const { q, c, v } = await searchParams;
   const { supabase, profile } = await requireStudentsViewer();
   const isAdmin = profile.role === "admin";
   const readOnly = profile.role === "csm";
   const all = await getStudents(supabase);
-  let rows = all;
+  const soloCirculo = isAdmin && v === "circulo";
+  let rows = soloCirculo ? all.filter((r) => r.circulo) : all;
   if (q) { const t = q.toLowerCase(); rows = rows.filter((r) => (r.full_name ?? "").toLowerCase().includes(t) || r.email.includes(t)); }
   if (c) rows = rows.filter((r) => r.cohort === c);
   const cohorts = [...new Set(all.map((r) => r.cohort).filter(Boolean))].sort().reverse() as string[];
@@ -37,7 +39,21 @@ export default async function AdminStudents({ searchParams }: { searchParams: Pr
         </section>
       )}
 
+      {isAdmin && (
+        <div className="flex gap-2">
+          {[
+            { href: "/admin/alumnos", label: "Todos", n: all.length, on: !soloCirculo },
+            { href: "/admin/alumnos?v=circulo", label: "Círculo privado", n: all.filter((r) => r.circulo).length, on: soloCirculo },
+          ].map((t) => (
+            <Link key={t.href} href={t.href} className={`rounded-full px-4 py-2 text-sm ${t.on ? "bg-ink text-bg" : "bg-bg-badge text-ink-muted hover:text-ink"}`}>
+              {t.label} <span className="tabular-nums opacity-60">{t.n}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+
       <form className="flex flex-wrap gap-3">
+        {soloCirculo && <input type="hidden" name="v" value="circulo" />}
         <input name="q" defaultValue={q} placeholder="Buscar nombre o email" className="input !w-64" />
         <select name="c" defaultValue={c ?? ""} className="input !w-44">
           <option value="">Todas las promociones</option>
@@ -51,7 +67,7 @@ export default async function AdminStudents({ searchParams }: { searchParams: Pr
         <table className="w-full text-sm min-w-[820px]">
           <thead className="text-left">
             <tr className="border-b border-line">
-              {["Alumno", "Promoción", "Alta", "Última vez", "Progreso", "Puntos", ""].map((h) => <th key={h} className="label font-normal px-4 py-3">{h}</th>)}
+              {["Alumno", "Promoción", "Alta", "Última vez", "Progreso", "Puntos", ...(isAdmin ? ["Círculo privado"] : []), ""].map((h) => <th key={h} className="label font-normal px-4 py-3">{h}</th>)}
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -67,6 +83,7 @@ export default async function AdminStudents({ searchParams }: { searchParams: Pr
                 <td className="px-4 py-3 whitespace-nowrap">{r.last_seen_at ? timeAgo(r.last_seen_at) : "Nunca"}</td>
                 <td className="px-4 py-3 tabular-nums">{r.done}/{r.total}</td>
                 <td className="px-4 py-3 tabular-nums">{r.points}</td>
+                {isAdmin && <td className="px-4 py-3">{r.role === "admin" ? <span className="text-xs text-ink-faint">Admin</span> : <CirculoToggle id={r.id} name={r.full_name || r.email} on={r.circulo} />}</td>}
                 <td className="px-4 py-3">{!readOnly && <MemberControls id={r.id} active={r.active} role={r.role} cohort={r.cohort} isAdmin={isAdmin} />}</td>
               </tr>
             ))}

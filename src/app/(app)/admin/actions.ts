@@ -42,6 +42,17 @@ export async function updateMember(id: string, patch: { active?: boolean; role?:
   return { ok: true };
 }
 
+/** Da o quita el acceso al contenido del Círculo privado. */
+export async function setCirculo(id: string, on: boolean): Promise<R> {
+  const { supabase } = await requireAdmin();
+  const { error } = on
+    ? await supabase.from("circulo_members").upsert({ user_id: id }, { onConflict: "user_id", ignoreDuplicates: true })
+    : await supabase.from("circulo_members").delete().eq("user_id", id);
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
 export async function awardPoints(userId: string, points: number, note: string): Promise<R> {
   const { supabase } = await requireStaff();
   if (!Number.isInteger(points) || points === 0 || Math.abs(points) > 500) return { error: "Puntos entre -500 y 500" };
