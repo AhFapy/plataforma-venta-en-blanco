@@ -36,7 +36,7 @@ grant select, insert on public.onboarding_feedback to authenticated;
 create policy onb_feedback_read on public.onboarding_feedback for select to authenticated using ((user_id = auth.uid() and is_member()) or is_csm());
 create policy onb_feedback_insert on public.onboarding_feedback for insert to authenticated with check (user_id = auth.uid() and is_member());
 
--- Marca el onboarding como hecho, avisa a Ona (campana y mensaje de Rosa) y pide feedback al alumno. Una sola vez.
+-- Marca el onboarding como hecho, avisa a Ona (campana, mensaje de Rosa y WhatsApp) y pide feedback al alumno. Una sola vez.
 create function public.onboarding_finish(p_id uuid) returns void
 language plpgsql security definer set search_path to 'public' as $$
 declare o onboardings; who text; rosa uuid; c record; conv uuid; t text; b text;
@@ -60,6 +60,9 @@ begin
         values (conv, rosa, t || E'\n' || b || E'\n\nhttps://alumnos.trudsales.com/seguimiento/' || o.user_id);
     end if;
   end loop;
+  -- Todo aviso a la CSM va también a su WhatsApp privado (0026). Si falla el envío, el resto sigue.
+  perform whatsapp_csm('🎥 ' || t || E'.\n\n' || b || E'\n\nhttps://alumnos.trudsales.com/seguimiento/' || o.user_id,
+    'https://alumnos.trudsales.com/seguimiento/' || o.user_id);
   if not exists (select 1 from onboarding_feedback where user_id = o.user_id) then
     insert into notifications (kind, title, body, link, user_id)
       values ('aviso', '¿Qué tal tu llamada con Javi?', 'Tres preguntas, un minuto. Nos ayuda a mejorarla.', '/feedback-onboarding', o.user_id);
