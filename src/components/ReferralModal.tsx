@@ -46,12 +46,12 @@ export function ReferralModal({ url, onClose }: { url: string; onClose: (used: b
           <div className="p-6 space-y-4">
             {tab === "agenda" ? (
               <>
-                <p className="text-ink-muted">Mándale tu enlace. Reserva su llamada y el equipo hace la venta.</p>
+                <p className="text-ink-muted">Mándale tu enlace. Ve el vídeo, agenda su llamada y el equipo hace la venta.</p>
                 <ShareLink url={url} light onUse={() => { used.current = true; }} />
               </>
             ) : (
               <>
-                <p className="text-ink-muted">Apúntalo y queda a tu nombre. Cuando te diga que sí, nos avisas en Referidos y te pasamos el enlace de pago.</p>
+                <p className="text-ink-muted">Apúntalo antes de hablar con él y queda a tu nombre. Cuando te diga que sí, nos avisas en Referidos y te pasamos el enlace de pago.</p>
                 <ReferralForm fixed="cierre" onDone={() => { used.current = true; }} />
               </>
             )}

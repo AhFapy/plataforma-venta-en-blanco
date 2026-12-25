@@ -8,6 +8,8 @@ export const metadata = { title: "Referidos" };
 
 const amount = (c: number) => (c ? (c / 100).toFixed(2).replace(".", ",") : "");
 
+const days = (iso: string) => Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+
 function Mode({ value }: { value?: string }) {
   return <select name="mode" className="input" defaultValue={value ?? "agenda"}><option value="agenda">Lo cierra el equipo · 10 %</option><option value="cierre">Lo cierra el alumno · 20 %</option></select>;
 }
@@ -31,7 +33,7 @@ export default async function AdminReferidos() {
     <div className="space-y-8">
       <div>
         <h1 className="text-[30px] font-semibold tracking-[-0.03em]">Referidos</h1>
-        <p className="text-ink-muted mt-1 max-w-2xl">Pendiente de pagar: <span className="font-semibold text-ink">{euros(due)}</span>. Pon lo cobrado y la comisión sale sola. En GHL y en el panel, las agendas de alumnos llevan su código en utm_source y «referido» en utm_medium.</p>
+        <p className="text-ink-muted mt-1 max-w-2xl">Pendiente de pagar: <span className="font-semibold text-ink">{euros(due)}</span>. Pon lo cobrado y la comisión sale sola. En GHL y en el panel, el código del alumno sale en utm_source. Si el lead ya estaba en el CRM, utm_source conserva su origen anterior: mira el código en la URL de entrada.</p>
       </div>
 
       <details className="card p-5">
@@ -54,6 +56,7 @@ export default async function AdminReferidos() {
               <span className="font-medium">{r.name}</span>
               <span className={`badge ${r.status === "cerrado" ? "!bg-brand !text-white" : ""}`}>{STATUS[r.status]}</span>
               {r.ready_at && r.status !== "cerrado" && r.status !== "perdido" && <span className="badge !bg-accent-soft !text-brand-deep">Espera enlace de pago</span>}
+              {r.mode === "cierre" && !r.ready_at && (r.status === "registrado" || r.status === "agendado") && days(r.touched_at) >= 7 && <span className="badge !bg-red-100 !text-red-800">{days(r.touched_at)} días sin novedades</span>}
               <span className="text-sm text-ink-muted">de {who(r.user_id)} · {fmtDate(r.created_at)}</span>
               {r.collected_cents > 0 && <span className="text-sm font-medium text-brand">{euros(commission(r))}{r.paid_cents >= commission(r) ? " · pagada" : ""}</span>}
             </summary>

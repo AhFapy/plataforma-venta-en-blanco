@@ -3,11 +3,11 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Copy, Send } from "lucide-react";
-import { markReady, registerReferral } from "./actions";
+import { answerReferral, markReady, registerReferral } from "./actions";
 
 export function ShareLink({ url, light = false, onUse }: { url: string; light?: boolean; onUse?: () => void }) {
   const [copied, setCopied] = useState(false);
-  const text = `Estoy formándome en ventas con Javi Marco y me he acordado de ti. Si quieres ver si te encaja, reserva aquí una llamada con su equipo: ${url}`;
+  const text = `Estoy formándome en ventas con Javi Marco y me he acordado de ti. Mira este vídeo y, si te encaja, reserva ahí mismo una llamada con su equipo: ${url}`;
   async function copy() {
     onUse?.();
     try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {}
@@ -74,16 +74,18 @@ export function ReferralForm({ fixed, onDone }: { fixed?: "agenda" | "cierre"; o
   );
 }
 
-export function ReadyButton({ id }: { id: string }) {
+/** Lo que el alumno nos cuenta de un referido que cierra él. */
+export function FollowUp({ id, ask }: { id: string; ask: boolean }) {
   const [err, setErr] = useState("");
   const [pending, start] = useTransition();
   const router = useRouter();
+  const run = (fn: () => Promise<{ error?: string }>) => start(async () => { const r = await fn(); setErr(r.error ?? ""); if (!r.error) router.refresh(); });
   return (
-    <span className="inline-flex flex-wrap items-center gap-2">
-      <button type="button" disabled={pending} className="btn btn-ghost !py-2" onClick={() => start(async () => { const r = await markReady(id); if (r.error) setErr(r.error); else router.refresh(); })}>
-        {pending ? "Avisando…" : "Ha dicho que sí"}
-      </button>
+    <div className="w-full flex flex-wrap items-center gap-2">
+      <button type="button" disabled={pending} className="btn btn-brand !py-2" onClick={() => run(() => markReady(id))}>Ha dicho que sí</button>
+      {ask && <button type="button" disabled={pending} className="btn btn-ghost !py-2" onClick={() => run(() => answerReferral(id, "sigo"))}>Sigo con ello</button>}
+      <button type="button" disabled={pending} className="btn btn-ghost !py-2" onClick={() => { if (confirm("Le llamará el equipo y tu comisión pasa del 20 % al 10 %. ¿Seguimos?")) run(() => answerReferral(id, "equipo")); }}>Que le llame el equipo (10 %)</button>
       {err && <span className="text-sm text-red-700">{err}</span>}
-    </span>
+    </div>
   );
 }

@@ -2,7 +2,7 @@ import { requireMember } from "@/lib/auth";
 import { PageHeader } from "@/components/PageHeader";
 import { PUBLIC_URL, STATUS, PCT, commission, euros, type Referral } from "@/lib/referidos";
 import { fmtDate } from "@/lib/utils";
-import { ReadyButton, ReferralForm, ShareLink } from "./Invite";
+import { FollowUp, ReferralForm, ShareLink } from "./Invite";
 
 export const metadata = { title: "Referidos" };
 
@@ -25,7 +25,7 @@ export default async function Referidos() {
         <div className="space-y-6">
           <div className="flex gap-5">
             <p className="text-[44px] leading-none font-semibold tracking-[-0.04em] text-accent w-[112px] shrink-0 whitespace-nowrap">10 %</p>
-            <p className="text-[15px]"><span className="block font-semibold">Lo mandas a la agenda</span><span className="text-[#a4a8a4]">Reserva con tu enlace y el equipo hace la llamada y la venta.</span></p>
+            <p className="text-[15px]"><span className="block font-semibold">Le mandas tu enlace</span><span className="text-[#a4a8a4]">Ve el vídeo, agenda su llamada y el equipo hace la venta.</span></p>
           </div>
           <div className="flex gap-5">
             <p className="text-[44px] leading-none font-semibold tracking-[-0.04em] text-accent w-[112px] shrink-0 whitespace-nowrap">20 %</p>
@@ -33,7 +33,7 @@ export default async function Referidos() {
           </div>
         </div>
         <div className="space-y-3">
-          <p className="font-semibold">Tu enlace a la agenda</p>
+          <p className="font-semibold">Tu enlace</p>
           {mine ? <ShareLink url={`${PUBLIC_URL}/r/${mine.code}`} /> : <p className="text-[#a4a8a4]">No hemos podido cargar tu enlace. Recarga la página.</p>}
           {mine && mine.clicks > 0 && <p className="text-sm text-[#a4a8a4]">Se ha abierto {mine.clicks} {mine.clicks === 1 ? "vez" : "veces"}</p>}
         </div>
@@ -65,7 +65,7 @@ export default async function Referidos() {
                 {r.collected_cents > 0 ? (
                   <p className="font-semibold text-brand tabular-nums">{euros(commission(r))}</p>
                 ) : r.mode === "cierre" && (r.status === "registrado" || r.status === "agendado") ? (
-                  r.ready_at ? <p className="text-sm text-ink-muted">Avisados. Te escribimos con el enlace de pago.</p> : <ReadyButton id={r.id} />
+                  r.ready_at ? <p className="text-sm text-ink-muted">Avisados. Te escribimos con el enlace de pago.</p> : <FollowUp id={r.id} ask={Date.now() - new Date(r.touched_at).getTime() > 3 * 86_400_000} />
                 ) : null}
               </li>
             ))}

@@ -23,6 +23,10 @@ export async function GET(req: Request) {
   const { data: settled } = await db.rpc("league_settle");
   created += Number(settled ?? 0);
 
+  // Referidos que cierra el alumno: pregunta a los 3 días y aviso al equipo a los 7
+  const { data: followed } = await db.rpc("referral_followups");
+  created += Number(followed ?? 0);
+
   // 1) Directos de hoy
   const from = new Date(Date.now() - 2 * 3600_000).toISOString();
   const to = new Date(Date.now() + 26 * 3600_000).toISOString();

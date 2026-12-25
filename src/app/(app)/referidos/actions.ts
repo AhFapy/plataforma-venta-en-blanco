@@ -14,6 +14,14 @@ export async function registerReferral(name: string, phone: string, mode: string
   return { ok: true };
 }
 
+export async function answerReferral(id: string, answer: "sigo" | "equipo"): Promise<R> {
+  const { supabase } = await requireMember();
+  const { data, error } = await supabase.rpc("referral_answer", { p_id: id, p_answer: answer });
+  if (error || data) return { error: (data as string) || "No se ha podido guardar" };
+  revalidatePath("/referidos");
+  return { ok: true };
+}
+
 export async function markReady(id: string): Promise<R> {
   const { supabase } = await requireMember();
   const { data, error } = await supabase.rpc("referral_ready", { p_id: id });
