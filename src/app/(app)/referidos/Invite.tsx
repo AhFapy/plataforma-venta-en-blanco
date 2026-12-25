@@ -75,6 +75,9 @@ export function ReferralForm({ fixed, initial = "agenda", onDone }: { fixed?: "a
   );
 }
 
+/** El enlace de pago único es el que se puede financiar con SeQura en el checkout. */
+const isFull = (l: { label: string }) => /^pago completo/i.test(l.label);
+
 /** Cerrar uno mismo al 20 %: pedir acceso, esperar a Ona o ver los enlaces de pago. */
 export function SellerBox({ seller, note, links, onUse }: Pick<ReferralInfo, "seller" | "note" | "links"> & { onUse?: () => void }) {
   const [copied, setCopied] = useState("");
@@ -85,17 +88,31 @@ export function SellerBox({ seller, note, links, onUse }: Pick<ReferralInfo, "se
 
   if (seller === "aceptado") {
     if (!links.length) return <p className="text-ink-muted">Estás admitido. Escríbele a Ona para que te pase el enlace de pago.</p>;
+    const full = links.some(isFull);
     return (
+      <div className="space-y-4">
       <ul className="rounded-[16px] bg-bg-badge/60 px-4 py-2 divide-y divide-line">
         {links.map((l) => (
           <li key={l.id} className="py-2 flex items-center justify-between gap-3">
-            <span className="font-medium">{l.label}</span>
+            <span className="min-w-0"><span className="block font-medium">{l.label}</span>{isFull(l) && <span className="block text-sm text-brand">O a 6, 9 o 12 meses con SeQura</span>}</span>
             <button type="button" className="btn btn-dark !py-2 !px-4 whitespace-nowrap" onClick={async () => { onUse?.(); try { await navigator.clipboard.writeText(l.url); setCopied(l.id); setTimeout(() => setCopied(""), 2000); } catch {} }}>
               {copied === l.id ? <Check size={15} /> : <Copy size={15} />} {copied === l.id ? "Copiado" : "Copiar"}
             </button>
           </li>
         ))}
       </ul>
+      {full && (
+        <div className="space-y-2 text-[15px]">
+          <p className="font-semibold">Los 2.500 € se pueden financiar a 6, 9 o 12 meses con SeQura</p>
+          <ol className="list-decimal pl-5 space-y-1.5 text-ink-muted">
+            <li>Mándale el enlace de <b className="text-ink">Pago completo · 2.500 €</b>. Es el mismo para pagar de una vez o a plazos con SeQura.</li>
+            <li>En la página de pago, tiene que bajar hasta los métodos de pago. Si no ve SeQura, que pulse <b className="text-ink">Más opciones</b>.</li>
+            <li>Que elija <b className="text-ink">SeQura - Compra ahora, paga después</b>, pulse Pagar y escoja <b className="text-ink">6, 9 o 12 meses</b>.</li>
+          </ol>
+          <p className="text-ink-muted">Los enlaces de varios pagos no son SeQura: son plazos directos con nosotros.</p>
+        </div>
+      )}
+      </div>
     );
   }
   if (seller === "rechazado") return <p className="text-ink-muted">De momento no puedes cerrar tú las ventas{note ? `: ${note}` : "."} Sigues teniendo tu enlace para llevarte el 10 %.</p>;
