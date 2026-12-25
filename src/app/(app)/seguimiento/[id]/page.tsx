@@ -9,6 +9,8 @@ import { FollowupForm } from "./FollowupForm";
 import { CheckinForm } from "./CheckinForm";
 import { InPersonEvents } from "./InPersonEvents";
 import { Linkify } from "@/components/Linkify";
+import { ONBOARDING_COLS, type Onboarding, type OnboardingFeedback } from "@/lib/onboardings";
+import { OnboardingBody } from "../onboardings/OnboardingBody";
 
 export const metadata = { title: "Ficha de seguimiento" };
 
@@ -33,9 +35,11 @@ export default async function FollowupDetail({ params }: { params: Promise<{ id:
     supabase.from("testimonials").select("status,kind,updated_at").eq("user_id", id).maybeSingle(),
     supabase.from("event_attendance").select("event_id", { count: "exact", head: true }).eq("user_id", id),
   ]);
-  const [{ data: evs }, { data: evAtt }] = await Promise.all([
+  const [{ data: evs }, { data: evAtt }, { data: onbs }, { data: onbFb }] = await Promise.all([
     supabase.from("csm_events").select("id,title,event_date").order("event_date", { ascending: true, nullsFirst: false }),
     supabase.from("csm_event_attendance").select("event_id").eq("user_id", id),
+    supabase.from("onboardings").select(ONBOARDING_COLS).eq("user_id", id).order("recorded_at", { ascending: false }),
+    supabase.from("onboarding_feedback").select("*").eq("user_id", id).maybeSingle(),
   ]);
   const went = new Set((evAtt ?? []).map((a) => a.event_id as string));
   const inPerson = (evs ?? []).map((e) => ({ id: e.id as string, title: e.title as string, event_date: e.event_date as string | null, attended: went.has(e.id as string) }));
@@ -87,11 +91,18 @@ export default async function FollowupDetail({ params }: { params: Promise<{ id:
 
       {(priv?.goal || priv?.objectives?.length) && (
         <section className="card p-6 space-y-3">
-          <p className="label">Lo que dijo en su onboarding</p>
+          <p className="label">Lo que contestó en la bienvenida</p>
           {priv?.goal && <p className="text-[15px] whitespace-pre-line"><span className="text-ink-muted">Quiere conseguir: </span>{priv.goal}</p>}
           {priv?.objectives?.length ? <ol className="list-decimal pl-5 text-[15px] space-y-1">{(priv.objectives as string[]).map((x, i) => <li key={i}>{x}</li>)}</ol> : null}
         </section>
       )}
+
+      {((onbs ?? []) as Onboarding[]).map((x, i) => (
+        <section key={x.id} className="card p-6 space-y-4">
+          <p className="label">Onboarding con Javi · {fmtDateTime(x.recorded_at)}</p>
+          <OnboardingBody o={x} feedback={i === 0 ? (onbFb as OnboardingFeedback | null) : null} />
+        </section>
+      ))}
 
       <section className="card p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
