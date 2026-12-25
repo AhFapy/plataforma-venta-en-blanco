@@ -5,6 +5,7 @@ const tabs = [
   { href: "/admin", label: "Resumen" },
   { href: "/admin/solicitudes", label: "Solicitudes" },
   { href: "/admin/alumnos", label: "Alumnos" },
+  { href: "/admin/referidos", label: "Referidos" },
   { href: "/admin/contenido", label: "Contenido" },
   { href: "/admin/eventos", label: "Directos" },
   { href: "/admin/deberes", label: "Deberes" },
@@ -20,7 +21,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const { supabase, profile } = await requireStudentsViewer();
   const onlyStudents = profile.role === "csm";
   const { count } = onlyStudents ? { count: 0 } : await supabase.from("access_requests").select("id", { count: "exact", head: true }).eq("status", "pendiente");
-  const visible = onlyStudents ? tabs.filter((t) => t.href === "/admin/alumnos") : tabs;
+  const visible = onlyStudents ? tabs.filter((t) => t.href === "/admin/alumnos") : profile.role === "admin" ? tabs : tabs.filter((t) => t.href !== "/admin/referidos");
   return (
     <div className="fade-in">
             <div className="flex flex-wrap gap-2 mb-8">

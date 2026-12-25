@@ -13,6 +13,7 @@ import { getSettings } from "@/lib/settings";
 import { RosaAvatar } from "@/components/RosaAvatar";
 import { GoalsCard } from "./GoalsCard";
 import { EntrenaCard } from "./EntrenaCard";
+import { ReferidosCard } from "./ReferidosCard";
 import { groupReactions } from "@/lib/reactions";
 
 type FeedPost = {
@@ -137,6 +138,7 @@ export default async function Home() {
         {/* Seguir donde lo dejaste (móvil y tablet; en escritorio va en la columna) */}
         <div className="xl:hidden"><EntrenaCard supabase={supabase} userId={profile.id} /></div>
         <div className="xl:hidden"><NextLessonCard cur={cur} done={done} total={total} /></div>
+        <div className="xl:hidden"><ReferidosCard /></div>
 
         <Link href="/comunidad/resultados" className="feed-card flex items-center gap-3 p-3 pl-4 hover:border-brand transition-colors">
           <Avatar name={profile.full_name} url={profile.avatar_url} size={38} />
@@ -185,6 +187,7 @@ export default async function Home() {
         </Link>
 
         <div className="hidden xl:block"><NextLessonCard cur={cur} done={done} total={total} /></div>
+        <div className="hidden xl:block"><ReferidosCard /></div>
 
         {!nextEvent && lastEvent && (
           <a href={`/eventos/grabacion/${lastEvent.id}`} className="block feed-card p-5 space-y-2 hover:border-brand transition-colors">
