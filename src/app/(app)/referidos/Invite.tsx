@@ -3,8 +3,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Copy, Send } from "lucide-react";
-import type { PayLink } from "@/lib/referidos";
-import { answerReferral, markReady, registerReferral } from "./actions";
+import type { ReferralInfo } from "@/lib/referidos";
+import { answerReferral, markReady, registerReferral, requestSeller } from "./actions";
 
 export function ShareLink({ url, light = false, onUse }: { url: string; light?: boolean; onUse?: () => void }) {
   const [copied, setCopied] = useState(false);
@@ -26,11 +26,11 @@ export function ShareLink({ url, light = false, onUse }: { url: string; light?: 
 
 const MODES = [
   { v: "agenda", t: "Lo cierra el equipo", d: "Le mandas tu enlace y nosotros hacemos la llamada.", p: "10 %" },
-  { v: "cierre", t: "Lo cierro yo", d: "Ona lo acepta y te salen los enlaces de pago.", p: "20 %" },
+  { v: "cierre", t: "Lo cierro yo", d: "Haces tú la venta con nuestro enlace de pago.", p: "20 %" },
 ];
 
-export function ReferralForm({ fixed, onDone }: { fixed?: "agenda" | "cierre"; onDone?: () => void } = {}) {
-  const [mode, setMode] = useState<string>(fixed ?? "agenda");
+export function ReferralForm({ fixed, initial = "agenda", onDone }: { fixed?: "agenda" | "cierre"; initial?: "agenda" | "cierre"; onDone?: () => void } = {}) {
+  const [mode, setMode] = useState<string>(fixed ?? initial);
   const [res, setRes] = useState<{ ok?: boolean; error?: string } | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
@@ -67,31 +67,46 @@ export function ReferralForm({ fixed, onDone }: { fixed?: "agenda" | "cierre"; o
       </div>
       <p className="text-sm text-ink-muted">Dile antes que nos vas a pasar su teléfono.</p>
       <div className="flex flex-wrap items-center gap-3" aria-live="polite">
-        <button className="btn btn-brand" disabled={pending}>{pending ? "Enviando…" : mode === "cierre" ? "Pedir enlaces de pago" : "Apuntar"}</button>
+        <button className="btn btn-brand" disabled={pending}>{pending ? "Enviando…" : "Apuntar"}</button>
         {res?.error && <span className="text-sm text-red-700">{res.error}</span>}
-        {res?.ok && <span className="text-sm text-brand">{mode === "agenda" ? "Apuntado a tu nombre. Ahora mándale tu enlace." : "Enviado a Ona. Te avisamos en la campana cuando lo acepte."}</span>}
+        {res?.ok && <span className="text-sm text-brand">{mode === "agenda" ? "Apuntado a tu nombre. Ahora mándale tu enlace." : "Apuntado a tu nombre. Cuando pague, avísanos en Referidos."}</span>}
       </div>
     </form>
   );
 }
 
-/** Enlaces de pago, visibles solo cuando Ona ha aceptado. */
-export function PayLinks({ name, links }: { name: string; links: PayLink[] }) {
+/** Cerrar uno mismo al 20 %: pedir acceso, esperar a Ona o ver los enlaces de pago. */
+export function SellerBox({ seller, note, links, onUse }: Pick<ReferralInfo, "seller" | "note" | "links"> & { onUse?: () => void }) {
   const [copied, setCopied] = useState("");
-  if (!links.length) return <p className="w-full text-sm text-ink-muted">Aceptado. Escríbele a Ona para que te pase el enlace de pago.</p>;
-  return (
-    <div className="w-full rounded-[16px] bg-bg-badge/60 p-4 space-y-1">
-      <p className="text-sm text-ink-muted">Enlaces de pago para {name}</p>
-      <ul className="divide-y divide-line">
+  const [sent, setSent] = useState(false);
+  const [err, setErr] = useState("");
+  const [pending, start] = useTransition();
+  const router = useRouter();
+
+  if (seller === "aceptado") {
+    if (!links.length) return <p className="text-ink-muted">Estás admitido. Escríbele a Ona para que te pase el enlace de pago.</p>;
+    return (
+      <ul className="rounded-[16px] bg-bg-badge/60 px-4 py-2 divide-y divide-line">
         {links.map((l) => (
           <li key={l.id} className="py-2 flex items-center justify-between gap-3">
             <span className="font-medium">{l.label}</span>
-            <button type="button" className="btn btn-dark !py-2 !px-4 whitespace-nowrap" onClick={async () => { try { await navigator.clipboard.writeText(l.url); setCopied(l.id); setTimeout(() => setCopied(""), 2000); } catch {} }}>
+            <button type="button" className="btn btn-dark !py-2 !px-4 whitespace-nowrap" onClick={async () => { onUse?.(); try { await navigator.clipboard.writeText(l.url); setCopied(l.id); setTimeout(() => setCopied(""), 2000); } catch {} }}>
               {copied === l.id ? <Check size={15} /> : <Copy size={15} />} {copied === l.id ? "Copiado" : "Copiar"}
             </button>
           </li>
         ))}
       </ul>
+    );
+  }
+  if (seller === "rechazado") return <p className="text-ink-muted">De momento no puedes cerrar tú las ventas{note ? `: ${note}` : "."} Sigues teniendo tu enlace para llevarte el 10 %.</p>;
+  if (seller === "pendiente" || sent) return <p className="font-medium" aria-live="polite">Solicitud enviada. Te avisamos en la campana cuando Ona te admita.</p>;
+  return (
+    <div className="space-y-3">
+      <p className="text-ink-muted">Ona tiene que admitirte. Después verás los enlaces de pago y podrás cerrar tú las ventas.</p>
+      <button type="button" disabled={pending} className="btn btn-brand w-full justify-center" onClick={() => start(async () => { onUse?.(); const r = await requestSeller(); setErr(r.error ?? ""); if (r.ok) { setSent(true); router.refresh(); } })}>
+        {pending ? "Enviando…" : "Quiero vender al 20 %"}
+      </button>
+      {err && <p className="text-sm text-red-700">{err}</p>}
     </div>
   );
 }

@@ -12,7 +12,7 @@ import { ThemePicker } from "@/components/ThemePicker";
 import { getSettings } from "@/lib/settings";
 import { PopupGate } from "@/components/PopupGate";
 import { getActivePopup } from "@/lib/popups";
-import { getReferralUrl } from "@/lib/referral-code";
+import { getReferralInfo } from "@/lib/referral-code";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { supabase, profile } = await requireMember();
@@ -27,7 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // El CSM solo ve Alumnos dentro de admin
   const adminHref = staff ? "/admin" : profile.role === "csm" ? "/admin/alumnos" : null;
   const [notes, settings, popup, { data: unreadDm }, { data: entrena }] = await Promise.all([getNotifications(supabase, 12, profile.id), getSettings(supabase), getActivePopup(supabase, profile.id), supabase.rpc("unread_dm_count"), supabase.rpc("entrena_open")]);
-  const referralUrl = popup?.link === "/referidos" ? await getReferralUrl(supabase) : null;
+  const referral = popup?.link === "/referidos" ? await getReferralInfo(supabase, profile.id) : null;
   const { data: unreadPosts } = await supabase.rpc("unread_posts_by_channel");
   const community = ((unreadPosts ?? []) as { n: number }[]).reduce((a, r) => a + Number(r.n || 0), 0);
   const unread = Number(unreadDm ?? 0);
@@ -74,7 +74,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
       <main className="px-4 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-8 lg:px-12 lg:py-10 max-w-6xl w-full min-w-0">{children}</main>
       <BottomNav community={community} entrena={!!entrena} />
-      {popup && <PopupGate popup={popup} referralUrl={referralUrl} />}
+      {popup && <PopupGate popup={popup} referral={referral} />}
     </div>
   );
 }

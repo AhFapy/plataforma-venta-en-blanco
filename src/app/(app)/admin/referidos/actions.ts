@@ -42,7 +42,7 @@ export async function savePayLinks(f: FormData): Promise<R> {
 
 export async function addReferral(f: FormData): Promise<R> {
   const { supabase } = await requireAdmin();
-  const row = { user_id: s(f, "user_id"), name: s(f, "name"), phone: s(f, "phone"), mode: s(f, "mode"), status: s(f, "status"), approval: "aceptado" };
+  const row = { user_id: s(f, "user_id"), name: s(f, "name"), phone: s(f, "phone"), mode: s(f, "mode"), status: s(f, "status") };
   if (!row.user_id || row.name.length < 2 || row.phone.replace(/\D/g, "").length < 9) return { error: "Faltan datos o el teléfono no es válido" };
   const { error } = await supabase.from("referrals").insert(row);
   if (error) return { error: error.code === "23505" ? "Ese teléfono ya está apuntado" : "No se ha podido guardar" };

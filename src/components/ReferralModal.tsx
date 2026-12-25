@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import { ArrowRight, Gift, X } from "lucide-react";
-import { ReferralForm, ShareLink } from "@/app/(app)/referidos/Invite";
+import type { ReferralInfo } from "@/lib/referidos";
+import { SellerBox, ShareLink } from "@/app/(app)/referidos/Invite";
 
 const TABS = [
   { v: "agenda", p: "10 %", t: "Lo cierra el equipo" },
@@ -11,7 +13,7 @@ const TABS = [
 ] as const;
 
 /** Todo el programa de referidos sin salir de la ventana: compartir el enlace o apuntar al amigo. */
-export function ReferralModal({ url, onClose }: { url: string; onClose: (used: boolean) => void }) {
+export function ReferralModal({ info, onClose }: { info: ReferralInfo; onClose: (used: boolean) => void }) {
   const [tab, setTab] = useState<"agenda" | "cierre">("agenda");
   const used = useRef(false);
   const box = useRef<HTMLDivElement>(null);
@@ -47,12 +49,18 @@ export function ReferralModal({ url, onClose }: { url: string; onClose: (used: b
             {tab === "agenda" ? (
               <>
                 <p className="text-ink-muted">Mándale tu enlace. Ve el vídeo, agenda su llamada y el equipo hace la venta.</p>
-                <ShareLink url={url} light onUse={() => { used.current = true; }} />
+                <ShareLink url={info.url} light onUse={() => { used.current = true; }} />
               </>
             ) : (
               <>
-                <p className="text-ink-muted">Dinos a quién vas a cerrar. Ona lo acepta y te salen los enlaces de pago en Referidos.</p>
-                <ReferralForm fixed="cierre" onDone={() => { used.current = true; }} />
+                {info.seller === "aceptado" ? (
+                  <>
+                    <p className="text-ink-muted">Ya estás admitido. En tu panel anotas a tus leads y tienes los enlaces de pago.</p>
+                    <Link href="/referidos" onClick={() => onClose(true)} className="btn btn-brand w-full justify-center">Abrir mi panel <ArrowRight size={16} /></Link>
+                  </>
+                ) : (
+                  <SellerBox seller={info.seller} note={info.note} links={info.links} onUse={() => { used.current = true; }} />
+                )}
               </>
             )}
           </div>
@@ -63,20 +71,26 @@ export function ReferralModal({ url, onClose }: { url: string; onClose: (used: b
   );
 }
 
-/** Tarjeta de Inicio: abre la misma ventana. */
-export function ReferralCard({ url }: { url: string }) {
+/** Tarjeta de Inicio: abre la misma ventana, o el panel si ya está admitido. */
+export function ReferralCard({ info }: { info: ReferralInfo }) {
   const [open, setOpen] = useState(false);
+  const admitted = info.seller === "aceptado";
+  const cls = "w-full text-left feed-card p-4 flex items-center gap-3 hover:border-brand transition-colors";
+  const body = (
+    <>
+      <span className="grid place-items-center w-10 h-10 rounded-full bg-accent text-on-accent shrink-0"><Gift size={19} /></span>
+      <span className="flex-1 min-w-0">
+        <span className="block font-semibold">{admitted ? "Tu panel de referidos" : "Trae a un amigo"}</span>
+        <span className="block text-sm text-ink-muted">{admitted ? "Tus leads y los enlaces de pago" : "Llévate el 10 %, o el 20 % si lo cierras tú"}</span>
+      </span>
+      <ArrowRight size={16} className="text-brand shrink-0" />
+    </>
+  );
+  if (admitted) return <Link href="/referidos" className={cls}>{body}</Link>;
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="w-full text-left feed-card p-4 flex items-center gap-3 hover:border-brand transition-colors">
-        <span className="grid place-items-center w-10 h-10 rounded-full bg-accent text-on-accent shrink-0"><Gift size={19} /></span>
-        <span className="flex-1 min-w-0">
-          <span className="block font-semibold">Trae a un amigo</span>
-          <span className="block text-sm text-ink-muted">Llévate el 10 %, o el 20 % si lo cierras tú</span>
-        </span>
-        <ArrowRight size={16} className="text-brand shrink-0" />
-      </button>
-      {open && <ReferralModal url={url} onClose={() => setOpen(false)} />}
+      <button type="button" onClick={() => setOpen(true)} className={cls}>{body}</button>
+      {open && <ReferralModal info={info} onClose={() => setOpen(false)} />}
     </>
   );
 }

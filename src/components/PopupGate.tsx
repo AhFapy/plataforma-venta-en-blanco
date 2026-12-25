@@ -7,16 +7,18 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, X } from "lucide-react";
 import { markPopupSeen } from "@/app/popup-actions";
 import { Linkify } from "@/components/Linkify";
+import type { ReferralInfo } from "@/lib/referidos";
 import { ReferralModal } from "@/components/ReferralModal";
 
 type Popup = { id: string; title: string; body: string | null; image_url: string | null; cta_label: string | null; link: string | null };
 
-export function PopupGate({ popup, referralUrl = null }: { popup: Popup; referralUrl?: string | null }) {
+export function PopupGate({ popup, referral = null }: { popup: Popup; referral?: ReferralInfo | null }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
 
+  const instant = !!referral;
   // Pequeño retraso para que no tape la página nada más cargar. El de referidos sale al momento.
-  useEffect(() => { const t = setTimeout(() => setOpen(true), referralUrl ? 0 : 900); return () => clearTimeout(t); }, [referralUrl]);
+  useEffect(() => { const t = setTimeout(() => setOpen(true), instant ? 0 : 900); return () => clearTimeout(t); }, [instant]);
 
   function close(clicked: boolean) {
     setOpen(false);
@@ -29,7 +31,7 @@ export function PopupGate({ popup, referralUrl = null }: { popup: Popup; referra
 
   if (!open) return null;
   // El pop-up que enlaza a /referidos se resuelve dentro de la propia ventana, sin cambiar de página
-  if (referralUrl) return <ReferralModal url={referralUrl} onClose={(used) => { setOpen(false); markPopupSeen(popup.id, used); }} />;
+  if (referral) return <ReferralModal info={referral} onClose={(used) => { setOpen(false); markPopupSeen(popup.id, used); }} />;
   return createPortal(
     <div className="fixed inset-0 z-[90] grid place-items-center bg-black/55 backdrop-blur-sm p-4 fade-in" role="dialog" aria-modal="true" aria-label={popup.title}>
       <div className="relative w-full max-w-md feed-card overflow-hidden shadow-2xl">

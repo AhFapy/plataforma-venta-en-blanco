@@ -38,7 +38,7 @@ export default async function AdminReferidos() {
       </div>
 
       <details className="card p-5">
-        <summary className="cursor-pointer font-medium">Enlaces de pago que ve el alumno al aceptarle Ona</summary>
+        <summary className="cursor-pointer font-medium">Enlaces de pago que ven los alumnos admitidos</summary>
         <ActionForm action={savePayLinks} className="mt-5">
           <div className="space-y-2">
             {((links ?? []) as PayLink[]).map((l) => <label key={l.id} className="flex items-center gap-2"><input type="checkbox" name="active" value={l.id} defaultChecked={l.active} /> {l.label}</label>)}
@@ -66,8 +66,7 @@ export default async function AdminReferidos() {
               <span className="font-medium">{r.name}</span>
               <span className={`badge ${r.status === "cerrado" ? "!bg-brand !text-white" : ""}`}>{STATUS[r.status]}</span>
               {r.ready_at && r.status !== "cerrado" && r.status !== "perdido" && <span className="badge !bg-accent-soft !text-brand-deep">Dice que ha pagado</span>}
-              {r.mode === "cierre" && r.approval !== "aceptado" && <span className="badge">{r.approval === "pendiente" ? "Esperando a Ona" : "Rechazado"}</span>}
-              {r.mode === "cierre" && r.approval === "aceptado" && !r.ready_at && (r.status === "registrado" || r.status === "agendado") && days(r.touched_at) >= 7 && <span className="badge !bg-red-100 !text-red-800">{days(r.touched_at)} días sin novedades</span>}
+              {r.mode === "cierre" && !r.ready_at && (r.status === "registrado" || r.status === "agendado") && days(r.touched_at) >= 7 && <span className="badge !bg-red-100 !text-red-800">{days(r.touched_at)} días sin novedades</span>}
               <span className="text-sm text-ink-muted">de {who(r.user_id)} · {fmtDate(r.created_at)}</span>
               {r.collected_cents > 0 && <span className="text-sm font-medium text-brand">{euros(commission(r))}{r.paid_cents >= commission(r) ? " · pagada" : ""}</span>}
             </summary>

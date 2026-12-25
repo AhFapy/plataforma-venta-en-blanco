@@ -5,7 +5,7 @@ export default async function FollowupLayout({ children }: { children: React.Rea
   const { supabase } = await requireCsm();
   const [{ count }, { count: refs }] = await Promise.all([
     supabase.from("testimonials").select("id", { count: "exact", head: true }).eq("status", "enviado"),
-    supabase.from("referrals").select("id", { count: "exact", head: true }).eq("mode", "cierre").eq("approval", "pendiente").in("status", ["registrado", "agendado"]),
+    supabase.from("referral_sellers").select("user_id", { count: "exact", head: true }).eq("status", "pendiente"),
   ]);
   return (
     <div className="fade-in">
