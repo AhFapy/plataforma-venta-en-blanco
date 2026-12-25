@@ -4,13 +4,13 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { decideSeller } from "./actions";
 
-export function Decide({ id }: { id: string }) {
+export function Decide({ id, onDone }: { id: string; onDone?: () => void }) {
   const [rejecting, setRejecting] = useState(false);
   const [note, setNote] = useState("");
   const [err, setErr] = useState("");
   const [pending, start] = useTransition();
   const router = useRouter();
-  const go = (ok: boolean) => start(async () => { const r = await decideSeller(id, ok, ok ? "" : note); setErr(r.error ?? ""); if (r.ok) router.refresh(); });
+  const go = (ok: boolean) => start(async () => { const r = await decideSeller(id, ok, ok ? "" : note); setErr(r.error ?? ""); if (r.ok) { onDone?.(); router.refresh(); } });
   return (
     <div className="space-y-3">
       {rejecting && <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} autoFocus className="input" aria-label="Motivo" placeholder="Motivo, lo verá el alumno (opcional)" />}
