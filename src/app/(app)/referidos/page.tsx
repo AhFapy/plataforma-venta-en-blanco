@@ -1,16 +1,18 @@
 import { requireMember } from "@/lib/auth";
 import { PageHeader } from "@/components/PageHeader";
-import { PUBLIC_URL, STATUS, PCT, commission, euros, type Referral } from "@/lib/referidos";
+import { PUBLIC_URL, STATUS, PCT, commission, euros, type PayLink, type Referral } from "@/lib/referidos";
 import { fmtDate } from "@/lib/utils";
-import { FollowUp, ReferralForm, ShareLink } from "./Invite";
+import { FollowUp, PayLinks, ReferralForm, ShareLink } from "./Invite";
 
 export const metadata = { title: "Referidos" };
 
 export default async function Referidos() {
   const { supabase, profile } = await requireMember();
-  const [{ data: codeRows }, { data }] = await Promise.all([
+  const [{ data: codeRows }, { data }, { data: links }] = await Promise.all([
     supabase.rpc("my_referral_code"),
     supabase.from("referrals").select("*").eq("user_id", profile.id).order("created_at", { ascending: false }),
+    // RLS: solo devuelve algo si tiene un referido aceptado y sin cerrar
+    supabase.from("referral_pay_links").select("*").eq("active", true).order("position"),
   ]);
   const mine = (codeRows as { code: string; clicks: number }[] | null)?.[0];
   const list = (data ?? []) as Referral[];
@@ -29,7 +31,7 @@ export default async function Referidos() {
           </div>
           <div className="flex gap-5">
             <p className="text-[44px] leading-none font-semibold tracking-[-0.04em] text-accent w-[112px] shrink-0 whitespace-nowrap">20 %</p>
-            <p className="text-[15px]"><span className="block font-semibold">Lo cierras tú</span><span className="text-[#a4a8a4]">Haces tú la venta. Nosotros te pasamos el enlace de pago.</span></p>
+            <p className="text-[15px]"><span className="block font-semibold">Lo cierras tú</span><span className="text-[#a4a8a4]">Ona lo acepta y te salen aquí los enlaces de pago.</span></p>
           </div>
         </div>
         <div className="space-y-3">
@@ -65,7 +67,10 @@ export default async function Referidos() {
                 {r.collected_cents > 0 ? (
                   <p className="font-semibold text-brand tabular-nums">{euros(commission(r))}</p>
                 ) : r.mode === "cierre" && (r.status === "registrado" || r.status === "agendado") ? (
-                  r.ready_at ? <p className="text-sm text-ink-muted">Avisados. Te escribimos con el enlace de pago.</p> : <FollowUp id={r.id} ask={Date.now() - new Date(r.touched_at).getTime() > 3 * 86_400_000} />
+                  r.approval === "pendiente" ? <p className="text-sm text-ink-muted">Esperando a Ona</p>
+                  : r.approval === "rechazado" ? <p className="w-full text-sm text-ink-muted">No aceptado{r.decision_note ? `: ${r.decision_note}` : "."}</p>
+                  : r.ready_at ? <p className="text-sm text-ink-muted">Estamos comprobando el pago</p>
+                  : <><PayLinks name={r.name} links={(links ?? []) as PayLink[]} /><FollowUp id={r.id} ask={Date.now() - new Date(r.touched_at).getTime() > 3 * 86_400_000} /></>
                 ) : null}
               </li>
             ))}

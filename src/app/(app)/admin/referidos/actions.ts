@@ -27,9 +27,22 @@ export async function saveReferral(f: FormData): Promise<R> {
   return { ok: true };
 }
 
+export async function savePayLinks(f: FormData): Promise<R> {
+  const { supabase } = await requireAdmin();
+  const on = new Set(f.getAll("active").map(String));
+  const { data } = await supabase.from("referral_pay_links").select("id,active");
+  for (const l of data ?? []) {
+    if (l.active === on.has(l.id)) continue;
+    const { error } = await supabase.from("referral_pay_links").update({ active: on.has(l.id) }).eq("id", l.id);
+    if (error) return { error: "No se ha podido guardar" };
+  }
+  revalidatePath("/admin/referidos");
+  return { ok: true };
+}
+
 export async function addReferral(f: FormData): Promise<R> {
   const { supabase } = await requireAdmin();
-  const row = { user_id: s(f, "user_id"), name: s(f, "name"), phone: s(f, "phone"), mode: s(f, "mode"), status: s(f, "status") };
+  const row = { user_id: s(f, "user_id"), name: s(f, "name"), phone: s(f, "phone"), mode: s(f, "mode"), status: s(f, "status"), approval: "aceptado" };
   if (!row.user_id || row.name.length < 2 || row.phone.replace(/\D/g, "").length < 9) return { error: "Faltan datos o el teléfono no es válido" };
   const { error } = await supabase.from("referrals").insert(row);
   if (error) return { error: error.code === "23505" ? "Ese teléfono ya está apuntado" : "No se ha podido guardar" };

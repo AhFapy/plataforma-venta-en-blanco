@@ -3,7 +3,10 @@ import { requireCsm } from "@/lib/auth";
 
 export default async function FollowupLayout({ children }: { children: React.ReactNode }) {
   const { supabase } = await requireCsm();
-  const { count } = await supabase.from("testimonials").select("id", { count: "exact", head: true }).eq("status", "enviado");
+  const [{ count }, { count: refs }] = await Promise.all([
+    supabase.from("testimonials").select("id", { count: "exact", head: true }).eq("status", "enviado"),
+    supabase.from("referrals").select("id", { count: "exact", head: true }).eq("mode", "cierre").eq("approval", "pendiente").in("status", ["registrado", "agendado"]),
+  ]);
   return (
     <div className="fade-in">
       <div className="flex flex-wrap gap-2 mb-8">
@@ -13,6 +16,10 @@ export default async function FollowupLayout({ children }: { children: React.Rea
         <Link href="/seguimiento/resumen" className="rounded-full px-4 py-2 text-sm bg-bg-badge text-ink-muted hover:text-ink">Resumen</Link>
         <Link href="/seguimiento/eventos" className="rounded-full px-4 py-2 text-sm bg-bg-badge text-ink-muted hover:text-ink">Eventos presenciales</Link>
         <Link href="/seguimiento/zonas" className="rounded-full px-4 py-2 text-sm bg-bg-badge text-ink-muted hover:text-ink">Zonas</Link>
+        <Link href="/seguimiento/referidos" className="rounded-full px-4 py-2 text-sm bg-bg-badge text-ink-muted hover:text-ink inline-flex items-center gap-1.5">
+          Referidos
+          {(refs ?? 0) > 0 && <span className="rounded-full bg-brand text-white text-[11px] leading-none px-1.5 py-1 tabular-nums">{refs}</span>}
+        </Link>
         <Link href="/seguimiento/testimonios" className="rounded-full px-4 py-2 text-sm bg-bg-badge text-ink-muted hover:text-ink inline-flex items-center gap-1.5">
           Testimonios
           {(count ?? 0) > 0 && <span className="rounded-full bg-brand text-white text-[11px] leading-none px-1.5 py-1 tabular-nums">{count}</span>}

@@ -4,8 +4,11 @@ export type Mode = keyof typeof PCT;
 export type RefStatus = "registrado" | "agendado" | "cerrado" | "perdido";
 export type Referral = {
   id: string; user_id: string; name: string; phone: string; mode: Mode; status: RefStatus;
-  ready_at: string | null; touched_at: string; collected_cents: number; paid_cents: number; created_at: string;
+  ready_at: string | null; touched_at: string;
+  approval: "pendiente" | "aceptado" | "rechazado"; decision_note: string | null; collected_cents: number; paid_cents: number; created_at: string;
 };
+
+export type PayLink = { id: string; label: string; url: string; position: number; active: boolean };
 
 export const STATUS: Record<RefStatus, string> = { registrado: "Apuntado", agendado: "Llamada agendada", cerrado: "Venta cerrada", perdido: "No ha salido" };
 

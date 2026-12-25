@@ -1,8 +1,8 @@
 import { requireAdmin } from "@/lib/auth";
-import { STATUS, commission, euros, type Referral } from "@/lib/referidos";
+import { STATUS, commission, euros, type PayLink, type Referral } from "@/lib/referidos";
 import { fmtDate } from "@/lib/utils";
 import { ActionForm, Field } from "../ActionForm";
-import { addReferral, saveReferral } from "./actions";
+import { addReferral, savePayLinks, saveReferral } from "./actions";
 
 export const metadata = { title: "Referidos" };
 
@@ -19,10 +19,11 @@ function Status({ value }: { value: string }) {
 
 export default async function AdminReferidos() {
   const { supabase } = await requireAdmin();
-  const [{ data }, { data: people }, { data: codes }] = await Promise.all([
+  const [{ data }, { data: people }, { data: codes }, { data: links }] = await Promise.all([
     supabase.from("referrals").select("*").order("created_at", { ascending: false }),
     supabase.from("profiles").select("id,full_name").eq("active", true).order("full_name"),
     supabase.from("referral_codes").select("user_id,code,clicks").gt("clicks", 0).order("clicks", { ascending: false }),
+    supabase.from("referral_pay_links").select("*").order("position"),
   ]);
   const list = (data ?? []) as Referral[];
   const names = new Map((people ?? []).map((p) => [p.id as string, (p.full_name as string) || "Sin nombre"]));
@@ -35,6 +36,15 @@ export default async function AdminReferidos() {
         <h1 className="text-[30px] font-semibold tracking-[-0.03em]">Referidos</h1>
         <p className="text-ink-muted mt-1 max-w-2xl">Pendiente de pagar: <span className="font-semibold text-ink">{euros(due)}</span>. Pon lo cobrado y la comisión sale sola. En GHL y en el panel, el código del alumno sale en utm_source. Si el lead ya estaba en el CRM, utm_source conserva su origen anterior: mira el código en la URL de entrada.</p>
       </div>
+
+      <details className="card p-5">
+        <summary className="cursor-pointer font-medium">Enlaces de pago que ve el alumno al aceptarle Ona</summary>
+        <ActionForm action={savePayLinks} className="mt-5">
+          <div className="space-y-2">
+            {((links ?? []) as PayLink[]).map((l) => <label key={l.id} className="flex items-center gap-2"><input type="checkbox" name="active" value={l.id} defaultChecked={l.active} /> {l.label}</label>)}
+          </div>
+        </ActionForm>
+      </details>
 
       <details className="card p-5">
         <summary className="cursor-pointer font-medium">Añadir uno a mano</summary>
@@ -55,8 +65,9 @@ export default async function AdminReferidos() {
             <summary className="cursor-pointer flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="font-medium">{r.name}</span>
               <span className={`badge ${r.status === "cerrado" ? "!bg-brand !text-white" : ""}`}>{STATUS[r.status]}</span>
-              {r.ready_at && r.status !== "cerrado" && r.status !== "perdido" && <span className="badge !bg-accent-soft !text-brand-deep">Espera enlace de pago</span>}
-              {r.mode === "cierre" && !r.ready_at && (r.status === "registrado" || r.status === "agendado") && days(r.touched_at) >= 7 && <span className="badge !bg-red-100 !text-red-800">{days(r.touched_at)} días sin novedades</span>}
+              {r.ready_at && r.status !== "cerrado" && r.status !== "perdido" && <span className="badge !bg-accent-soft !text-brand-deep">Dice que ha pagado</span>}
+              {r.mode === "cierre" && r.approval !== "aceptado" && <span className="badge">{r.approval === "pendiente" ? "Esperando a Ona" : "Rechazado"}</span>}
+              {r.mode === "cierre" && r.approval === "aceptado" && !r.ready_at && (r.status === "registrado" || r.status === "agendado") && days(r.touched_at) >= 7 && <span className="badge !bg-red-100 !text-red-800">{days(r.touched_at)} días sin novedades</span>}
               <span className="text-sm text-ink-muted">de {who(r.user_id)} · {fmtDate(r.created_at)}</span>
               {r.collected_cents > 0 && <span className="text-sm font-medium text-brand">{euros(commission(r))}{r.paid_cents >= commission(r) ? " · pagada" : ""}</span>}
             </summary>

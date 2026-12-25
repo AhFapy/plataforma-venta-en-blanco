@@ -51,7 +51,7 @@ export function ReferralModal({ url, onClose }: { url: string; onClose: (used: b
               </>
             ) : (
               <>
-                <p className="text-ink-muted">Apúntalo antes de hablar con él y queda a tu nombre. Cuando te diga que sí, nos avisas en Referidos y te pasamos el enlace de pago.</p>
+                <p className="text-ink-muted">Dinos a quién vas a cerrar. Ona lo acepta y te salen los enlaces de pago en Referidos.</p>
                 <ReferralForm fixed="cierre" onDone={() => { used.current = true; }} />
               </>
             )}
