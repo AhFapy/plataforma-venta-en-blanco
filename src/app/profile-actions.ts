@@ -65,6 +65,9 @@ export async function saveProfile(form: FormData) {
   const error = e1 || e2;
   if (error) return { error: "No se ha podido guardar. Prueba de nuevo." };
 
+  // El botón de la bienvenida es «Acepto las normas y entro». Si fallara, se le piden al entrar.
+  if (!profile.onboarded_at) await supabase.rpc("accept_rules");
+
   revalidatePath("/", "layout");
   return { ok: true, first: !profile.onboarded_at };
 }

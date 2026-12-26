@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { requireMember } from "@/lib/auth";
 import { Logo } from "@/components/Logo";
 import { ProfileForm } from "@/components/ProfileForm";
+import { RulesList } from "@/components/RulesList";
 import { firstName } from "@/lib/utils";
 import { AvatarUpload } from "@/app/(app)/perfil/AvatarUpload";
 
@@ -24,7 +25,12 @@ export default async function Welcome() {
         <p className="label">Tu foto de perfil</p>
         <AvatarUpload name={profile.full_name} url={profile.avatar_url} required />
       </section>
-      <ProfileForm profile={profile} submitLabel="Entrar a la plataforma" />
+      <ProfileForm profile={profile} submitLabel="Acepto las normas y entro">
+        <section className="space-y-4">
+          <p className="label">Las normas</p>
+          <div className="feed-card p-6"><RulesList /></div>
+        </section>
+      </ProfileForm>
     </main>
   );
 }

@@ -85,6 +85,7 @@ export default async function Retos() {
             </div>
           ))}
         </div>
+        <p className="text-[15px]"><b>Manda tus números reales antes del domingo a las 23:59.</b> Si mientes, quedas fuera del reto.</p>
       </section>
 
       <nav className="flex flex-wrap gap-2 my-6">

@@ -3,6 +3,7 @@ import { requireMember } from "@/lib/auth";
 import { PageHeader } from "@/components/PageHeader";
 import { ProfileForm } from "@/components/ProfileForm";
 import { AvatarUpload } from "./AvatarUpload";
+import Link from "next/link";
 import { ThemePicker } from "@/components/ThemePicker";
 
 export const metadata = { title: "Mi perfil" };
@@ -20,6 +21,7 @@ export default async function MyProfile() {
       </section>
       <div className="mb-10"><BadgesRow userId={profile.id} /></div>
       <ProfileForm profile={profile} submitLabel="Guardar cambios" />
+      <Link href="/normas" className="mt-10 inline-block text-sm text-ink-muted underline hover:text-ink">Normas</Link>
     </div>
   );
 }

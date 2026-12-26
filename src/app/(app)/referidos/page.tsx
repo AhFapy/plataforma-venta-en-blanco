@@ -48,6 +48,7 @@ export default async function Referidos() {
         <section className="feed-card p-6 sm:p-7 space-y-4">
           <h2 className="text-[22px] font-semibold tracking-[-0.03em]">{admitted ? "Enlaces de pago" : "Cerrar tú y llevarte el 20 %"}</h2>
           <SellerBox seller={info.seller} note={info.note} links={info.links} />
+          {admitted && <p className="text-[15px]"><b>Los enlaces de pago son solo para tus leads, no los reenvíes.</b> No prometas nada que la formación no prometa.</p>}
         </section>
       )}
 

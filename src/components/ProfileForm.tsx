@@ -14,7 +14,7 @@ const SITUATIONS = [
   "Otra",
 ];
 
-export function ProfileForm({ profile, submitLabel }: { profile: Profile; submitLabel: string }) {
+export function ProfileForm({ profile, submitLabel, children }: { profile: Profile; submitLabel: string; children?: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [pending, start] = useTransition();
@@ -91,6 +91,8 @@ export function ProfileForm({ profile, submitLabel }: { profile: Profile; submit
           <input key={i} name={`improvement${i}`} className="input" required defaultValue={profile.improvements[i] ?? ""} placeholder={`Punto ${i + 1}`} />
         ))}
       </section>
+
+      {children}
 
       {error && <p className="text-sm text-red-700">{error}</p>}
       <div className="flex items-center gap-4">

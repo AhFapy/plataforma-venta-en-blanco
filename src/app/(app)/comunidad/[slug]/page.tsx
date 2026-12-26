@@ -39,6 +39,7 @@ export default async function ChannelPage({ params, searchParams }: { params: Pr
     <div className="max-w-3xl space-y-4">
       <MarkRead channelId={channel.id} hadUnread={hadUnread} />
       {channel.description && <p className="text-ink-muted">{channel.description}</p>}
+      {channel.slug === "bolsa-de-trabajo" && <p className="text-[15px]"><b>Si te presentas a una oferta, responde y aparece.</b> Tu imagen también es la de tus compañeros.</p>}
       {channel.is_wins && settings && pts && (
         <Link href="/ranking?t=puntos" className="on-dark block rounded-[20px] bg-bg-dark p-5 text-[#f5f4ef] space-y-3 hover:opacity-95">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
