@@ -1,4 +1,4 @@
-const when = (iso: string) => new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" }).format(new Date(iso));
+export const when = (iso: string) => new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" }).format(new Date(iso));
 
 /** Para el equipo: si al alumno le han salido las normas y si las ha aceptado. */
 export function RulesBadge({ r }: { r: { seen_at: string; accepted_at: string | null } | null }) {
