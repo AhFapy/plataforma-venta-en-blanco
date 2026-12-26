@@ -42,7 +42,7 @@ async function alta(b: any) {
   const email = String(b.email ?? "").trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(422, { error: "email no válido" });
   const nombre = String(b.nombre ?? "").trim().slice(0, 120), tel = String(b.telefono ?? "").trim().slice(0, 40);
-  const contrato = /^https:\/\/sendlink\.co\/documents\/[\w\/-]+$/.test(b.contrato ?? "") ? String(b.contrato) : null;
+  const contrato = /^https:\/\/sendlink\.co\/documents\/[\w\/-]+(\?locale=es)?$/.test(b.contrato ?? "") ? String(b.contrato) : null;
 
   const { data: ya, error: e1 } = await sb.from("profile_private").select("id,p:profiles(active,role,onboarded_at,created_at)").eq("email", email).maybeSingle();
   if (e1) throw e1;
