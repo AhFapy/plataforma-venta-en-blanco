@@ -9,4 +9,4 @@ export const NORMAS: { title: string; text: string }[] = [
   { title: "Nada de spam ni de vender lo tuyo a otros alumnos", text: "Y menos aún servicios que compitan con Venta en Blanco o cuya ética de trabajo no vaya de la mano con los valores que fomentamos." },
 ];
 
-export const NORMAS_AVISO = "Si incumples alguna de estas normas, la organización valorará expulsarte o quitarte accesos de la formación.";
+export const NORMAS_AVISO = "En caso de incumplir alguna de estas normas, la organización valorará restringir tu acceso a la formación. Gracias por tu compromiso.";
