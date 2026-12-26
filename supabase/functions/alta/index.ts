@@ -91,6 +91,8 @@ async function bienvenida(id: string, contrato: string | null): Promise<string> 
 
 // Todos los onboardings recientes (sin transcripción) y hasta 3 por analizar (con ella)
 async function onboardings() {
+  // Recordatorios a Ona: onboardings sin alumno y referidos. Si falla, lo demás sigue.
+  const r = await sb.rpc("csm_recordatorios"); if (r.error) console.error(r.error);
   const desde = new Date(Date.now() - 90 * 86_400_000).toISOString();
   const [l, p] = await Promise.all([
     sb.from("onboardings").select("id,user_id,fathom_url,title,invitee,recorded_at,duration_min,summary,status,p:profiles(full_name,pp:profile_private(email))").gte("recorded_at", desde).order("recorded_at", { ascending: false }).limit(200),

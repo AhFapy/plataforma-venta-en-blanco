@@ -64,6 +64,13 @@ async function fathom(a: any) {
     return json(200, { ok: true, al_panel: true });
   };
   let userId: string | null = cands.length === 1 ? cands[0].id : null; // nunca se adivina entre dos
+  // Reservó con otro correo: vale el nombre, si es idéntico y solo lo tiene un alumno pendiente
+  if (!cands.length && llamadoOnboarding) {
+    // deno-lint-ignore no-explicit-any
+    const { data, error } = await sb.rpc("onboarding_match", { p_names: inv.map((i: any) => i.name).filter(Boolean) });
+    if (error) throw error;
+    userId = data ?? null;
+  }
   if (!llamadoOnboarding) {
     // Sin «onboarding» en el título solo vale si es un alumno que lo tiene pendiente (si no, es otra llamada)
     if (!userId) return await alPanel();
@@ -87,5 +94,6 @@ async function fathom(a: any) {
   const { data: fila, error: e2 } = await sb.from("onboardings").select("id,user_id").eq("fathom_url", url).single();
   if (e2) throw e2;
   if (fila.user_id) { const { error: e3 } = await sb.rpc("onboarding_finish", { p_id: fila.id }); if (e3) throw e3; }
+  else { const { error: e4 } = await sb.rpc("onboarding_orphan", { p_id: fila.id }); if (e4) throw e4; }
   return json(200, { ok: true, asignado: !!fila.user_id });
 }
