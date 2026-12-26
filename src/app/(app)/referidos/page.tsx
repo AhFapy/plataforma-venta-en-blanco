@@ -51,14 +51,18 @@ export default async function Referidos() {
         </section>
       )}
 
-      <section className="feed-card p-6 sm:p-7 space-y-4">
-        <div>
-          <h2 className="text-[22px] font-semibold tracking-[-0.03em]">{admitted ? "Anota un lead" : "Apunta a tu amigo"}</h2>
-          <p className="text-ink-muted">Así queda a tu nombre desde hoy, lo cierre quien lo cierre.</p>
-        </div>
-        <ReferralForm fixed={admitted ? undefined : "agenda"} initial="cierre" />
-      </section>
+      {/* Solo para quien cierra él. Al 10 % basta con mandar el enlace. */}
+      {admitted && (
+        <section className="feed-card p-6 sm:p-7 space-y-4">
+          <div>
+            <h2 className="text-[22px] font-semibold tracking-[-0.03em]">Anota un lead</h2>
+            <p className="text-ink-muted">Apunta a quien vayas a cerrar tú, para que quede a tu nombre desde hoy.</p>
+          </div>
+          <ReferralForm />
+        </section>
+      )}
 
+      {(admitted || list.length > 0) && (
       <section className="feed-card p-6 sm:p-7 space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 className="text-[22px] font-semibold tracking-[-0.03em]">{admitted ? "Tus leads" : "Tus referidos"}</h2>
@@ -85,6 +89,7 @@ export default async function Referidos() {
           </ul>
         )}
       </section>
+      )}
 
       {admitted && hero}
 

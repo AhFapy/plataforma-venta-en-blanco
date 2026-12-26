@@ -24,13 +24,8 @@ export function ShareLink({ url, light = false, onUse }: { url: string; light?: 
   );
 }
 
-const MODES = [
-  { v: "agenda", t: "Lo cierra el equipo", d: "Le mandas tu enlace y nosotros hacemos la llamada.", p: "10 %" },
-  { v: "cierre", t: "Lo cierro yo", d: "Haces tú la venta con nuestro enlace de pago.", p: "20 %" },
-];
-
-export function ReferralForm({ fixed, initial = "agenda", onDone }: { fixed?: "agenda" | "cierre"; initial?: "agenda" | "cierre"; onDone?: () => void } = {}) {
-  const [mode, setMode] = useState<string>(fixed ?? initial);
+/** Apuntar un lead que cierra el propio alumno (20 %). */
+export function ReferralForm() {
   const [res, setRes] = useState<{ ok?: boolean; error?: string } | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
@@ -42,25 +37,12 @@ export function ReferralForm({ fixed, initial = "agenda", onDone }: { fixed?: "a
         const form = e.currentTarget;
         const f = new FormData(form);
         start(async () => {
-          const r = await registerReferral(String(f.get("name")), String(f.get("phone")), mode);
+          const r = await registerReferral(String(f.get("name")), String(f.get("phone")), "cierre");
           setRes(r);
-          if (r.ok) { form.reset(); onDone?.(); router.refresh(); }
+          if (r.ok) { form.reset(); router.refresh(); }
         });
       }}
     >
-      {!fixed && <fieldset className="grid sm:grid-cols-2 gap-3">
-        <legend className="sr-only">Quién cierra la venta</legend>
-        {MODES.map((m) => (
-          <label key={m.v} className={`cursor-pointer rounded-[16px] border p-4 flex items-start justify-between gap-3 transition-colors focus-within:ring-2 focus-within:ring-brand ${mode === m.v ? "border-brand bg-brand-soft" : "border-line hover:border-brand"}`}>
-            <input type="radio" name="mode" value={m.v} checked={mode === m.v} onChange={() => setMode(m.v)} className="sr-only" />
-            <span>
-              <span className="block font-semibold">{m.t}</span>
-              <span className="block text-sm text-ink-muted">{m.d}</span>
-            </span>
-            <span className="font-semibold text-brand whitespace-nowrap">{m.p}</span>
-          </label>
-        ))}
-      </fieldset>}
       <div className="grid sm:grid-cols-2 gap-3">
         <label className="block space-y-1.5"><span className="text-sm font-medium">Nombre</span><input name="name" className="input" required minLength={2} maxLength={80} autoComplete="off" /></label>
         <label className="block space-y-1.5"><span className="text-sm font-medium">Teléfono</span><input name="phone" type="tel" className="input" required maxLength={30} autoComplete="off" /></label>
@@ -69,7 +51,7 @@ export function ReferralForm({ fixed, initial = "agenda", onDone }: { fixed?: "a
       <div className="flex flex-wrap items-center gap-3" aria-live="polite">
         <button className="btn btn-brand" disabled={pending}>{pending ? "Enviando…" : "Apuntar"}</button>
         {res?.error && <span className="text-sm text-red-700">{res.error}</span>}
-        {res?.ok && <span className="text-sm text-brand">{mode === "agenda" ? "Apuntado a tu nombre. Ahora mándale tu enlace." : "Apuntado a tu nombre. Cuando pague, avísanos en Referidos."}</span>}
+        {res?.ok && <span className="text-sm text-brand">Apuntado a tu nombre. Cuando pague, márcalo aquí abajo.</span>}
       </div>
     </form>
   );
