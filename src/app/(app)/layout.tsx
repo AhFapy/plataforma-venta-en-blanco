@@ -29,9 +29,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const csm = isCsmRole(profile.role);
   // El CSM solo ve Alumnos dentro de admin
   const adminHref = staff ? "/admin" : profile.role === "csm" ? "/admin/alumnos" : null;
-  const [notes, settings, popup, { data: unreadDm }, { data: entrena }, { data: feedbackDue }, rules] = await Promise.all([getNotifications(supabase, 12, profile.id), getSettings(supabase), getActivePopup(supabase, profile.id), supabase.rpc("unread_dm_count"), supabase.rpc("entrena_open"), supabase.rpc("onboarding_feedback_due"), supabase.from("rules_acceptances").select("user_id").eq("user_id", profile.id).maybeSingle()]);
+  const [notes, settings, popup, { data: unreadDm }, { data: entrena }, { data: feedbackDue }, rules] = await Promise.all([getNotifications(supabase, 12, profile.id), getSettings(supabase), getActivePopup(supabase, profile.id), supabase.rpc("unread_dm_count"), supabase.rpc("entrena_open"), supabase.rpc("onboarding_feedback_due"), supabase.from("rules_acceptances").select("accepted_at").eq("user_id", profile.id).maybeSingle()]);
   // Si la consulta falla, no se bloquea a nadie
-  const rulesDue = profile.role === "alumno" && !rules.error && !rules.data;
+  const rulesDue = profile.role === "alumno" && !rules.error && !rules.data?.accepted_at;
   const referral = popup?.link === "/referidos" ? await getReferralInfo(supabase, profile.id) : null;
   const { data: unreadPosts } = await supabase.rpc("unread_posts_by_channel");
   const community = ((unreadPosts ?? []) as { n: number }[]).reduce((a, r) => a + Number(r.n || 0), 0);

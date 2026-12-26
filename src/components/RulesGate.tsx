@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { acceptRules } from "@/app/rules-actions";
+import { acceptRules, markRulesSeen } from "@/app/rules-actions";
 import { RulesList } from "@/components/RulesList";
 
 /** Para quien entró antes de que hubiera normas: las acepta una vez y sigue. Sin botón de cerrar, a propósito. */
@@ -16,6 +16,7 @@ export function RulesGate() {
   useEffect(() => setOn(true), []);
   useEffect(() => {
     if (!on) return;
+    markRulesSeen().catch(() => {});
     box.current?.focus({ preventScroll: true });
     const old = document.body.style.overflow;
     document.body.style.overflow = "hidden";

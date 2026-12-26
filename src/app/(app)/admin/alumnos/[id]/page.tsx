@@ -6,6 +6,7 @@ import { Avatar } from "@/components/Avatar";
 import { getMyPoints, level } from "@/lib/data";
 import { fmtDate, timeAgo } from "@/lib/utils";
 import { PasswordForm } from "./PasswordForm";
+import { RulesBadge } from "@/components/RulesBadge";
 import { Linkify } from "@/components/Linkify";
 
 export const metadata = { title: "Ficha de alumno" };
@@ -13,9 +14,10 @@ export const metadata = { title: "Ficha de alumno" };
 export default async function StudentDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { supabase, profile: me } = await requireStudentsViewer();
-  const [{ data: p }, { data: priv }] = await Promise.all([
+  const [{ data: p }, { data: priv }, { data: rules }] = await Promise.all([
     supabase.from("profiles").select("id,full_name,avatar_url,role,active,cohort,bio,enrolled_at,last_seen_at,onboarded_at").eq("id", id).maybeSingle(),
     supabase.from("profile_private").select("email,phone,situation,goal,weekly_hours,fears,objectives,improvements").eq("id", id).maybeSingle(),
+    supabase.from("rules_acceptances").select("seen_at,accepted_at").eq("user_id", id).maybeSingle(),
   ]);
   if (!p) notFound();
 
@@ -53,6 +55,7 @@ export default async function StudentDetail({ params }: { params: Promise<{ id: 
             <span className="badge">{lvl.name} · {pts.total} pts</span>
             <span className="badge">Alta {fmtDate(p.enrolled_at)}</span>
             <span className="badge">{p.last_seen_at ? `Última vez ${timeAgo(p.last_seen_at)}` : "Nunca ha entrado"}</span>
+            {p.role === "alumno" && <RulesBadge r={rules} />}
           </div>
         </div>
         <div className="flex sm:flex-col gap-2">

@@ -10,3 +10,9 @@ export async function acceptRules(): Promise<{ ok?: boolean; error?: string }> {
   revalidatePath("/", "layout");
   return { ok: true };
 }
+
+/** Deja constancia de que la ventana le ha salido, aunque no la acepte. */
+export async function markRulesSeen() {
+  const { supabase } = await requireMember();
+  await supabase.rpc("rules_seen");
+}

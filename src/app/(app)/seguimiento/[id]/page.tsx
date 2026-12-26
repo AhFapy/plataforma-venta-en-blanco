@@ -8,6 +8,7 @@ import { dueCheckins, eur, fmtDay, STAGE_LABEL, STAGES, type Overview } from "@/
 import { FollowupForm } from "./FollowupForm";
 import { CheckinForm } from "./CheckinForm";
 import { InPersonEvents } from "./InPersonEvents";
+import { RulesBadge } from "@/components/RulesBadge";
 import { Linkify } from "@/components/Linkify";
 import { ONBOARDING_COLS, type Onboarding, type OnboardingFeedback } from "@/lib/onboardings";
 import { OnboardingBody } from "../onboardings/OnboardingBody";
@@ -36,12 +37,13 @@ export default async function FollowupDetail({ params }: { params: Promise<{ id:
     supabase.from("testimonials").select("status,kind,updated_at").eq("user_id", id).maybeSingle(),
     supabase.from("event_attendance").select("event_id", { count: "exact", head: true }).eq("user_id", id),
   ]);
-  const [{ data: evs }, { data: evAtt }, { data: onbs }, { data: onbFb }, { data: sale }] = await Promise.all([
+  const [{ data: evs }, { data: evAtt }, { data: onbs }, { data: onbFb }, { data: sale }, { data: rules }] = await Promise.all([
     supabase.from("csm_events").select("id,title,event_date").order("event_date", { ascending: true, nullsFirst: false }),
     supabase.from("csm_event_attendance").select("event_id").eq("user_id", id),
     supabase.from("onboardings").select(ONBOARDING_COLS).eq("user_id", id).order("recorded_at", { ascending: false }),
     supabase.from("onboarding_feedback").select("*").eq("user_id", id).maybeSingle(),
     supabase.from("sale_info").select("data").eq("user_id", id).maybeSingle(),
+    supabase.from("rules_acceptances").select("seen_at,accepted_at").eq("user_id", id).maybeSingle(),
   ]);
   const went = new Set((evAtt ?? []).map((a) => a.event_id as string));
   const inPerson = (evs ?? []).map((e) => ({ id: e.id as string, title: e.title as string, event_date: e.event_date as string | null, attended: went.has(e.id as string) }));
@@ -69,6 +71,7 @@ export default async function FollowupDetail({ params }: { params: Promise<{ id:
             <span className={`badge ${f.onboarding_done ? "" : "!bg-amber-50 !text-amber-800"}`}>Onboarding Javi: {f.onboarding_done ? "hecho" : "pendiente"}</span>
             <span className={`badge ${f.whatsapp_group ? "" : "!bg-amber-50 !text-amber-800"}`}>{f.whatsapp_group ? "En el grupo de WhatsApp" : "Sin marcar en el grupo de WhatsApp"}</span>
             <span className={`badge ${o.last_seen_at ? "" : "!bg-amber-50 !text-amber-800"}`}>{o.last_seen_at ? "Ya ha entrado en la plataforma" : "Aún no ha entrado en la plataforma"}</span>
+            <RulesBadge r={rules} />
             {f.objective_met && <span className="badge !bg-brand !text-white">Objetivo cumplido</span>}
           </div>
         </div>
