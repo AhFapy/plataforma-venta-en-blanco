@@ -29,6 +29,7 @@ export async function saveFollowup(userId: string, f: FormData): Promise<R> {
     offboarding: ["pendiente", "agendado", "hecho"].includes(s(f, "offboarding")) ? s(f, "offboarding") : "pendiente",
     status: s(f, "status") === "finalizado" ? "finalizado" : "activo",
     onboarding_done: s(f, "onboarding_done") === "si",
+    whatsapp_group: s(f, "whatsapp_group") === "si",
     notes: s(f, "notes") || null,
     objective_due: s(f, "objective_due") || null,
     objective_met: s(f, "objective_met") === "si",

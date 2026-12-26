@@ -12,6 +12,7 @@ import { ThemePicker } from "@/components/ThemePicker";
 import { getSettings } from "@/lib/settings";
 import { PopupGate } from "@/components/PopupGate";
 import { SellerAlert } from "@/components/SellerAlert";
+import { FeedbackGate } from "@/components/FeedbackGate";
 import { getActivePopup } from "@/lib/popups";
 import { getReferralInfo } from "@/lib/referral-code";
 
@@ -27,7 +28,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const csm = isCsmRole(profile.role);
   // El CSM solo ve Alumnos dentro de admin
   const adminHref = staff ? "/admin" : profile.role === "csm" ? "/admin/alumnos" : null;
-  const [notes, settings, popup, { data: unreadDm }, { data: entrena }] = await Promise.all([getNotifications(supabase, 12, profile.id), getSettings(supabase), getActivePopup(supabase, profile.id), supabase.rpc("unread_dm_count"), supabase.rpc("entrena_open")]);
+  const [notes, settings, popup, { data: unreadDm }, { data: entrena }, { data: feedbackDue }] = await Promise.all([getNotifications(supabase, 12, profile.id), getSettings(supabase), getActivePopup(supabase, profile.id), supabase.rpc("unread_dm_count"), supabase.rpc("entrena_open"), supabase.rpc("onboarding_feedback_due")]);
   const referral = popup?.link === "/referidos" ? await getReferralInfo(supabase, profile.id) : null;
   const { data: unreadPosts } = await supabase.rpc("unread_posts_by_channel");
   const community = ((unreadPosts ?? []) as { n: number }[]).reduce((a, r) => a + Number(r.n || 0), 0);
@@ -76,7 +77,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <main className="px-4 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-8 lg:px-12 lg:py-10 max-w-6xl w-full min-w-0">{children}</main>
       <BottomNav community={community} entrena={!!entrena} />
       {profile.role === "csm" && <SellerAlert />}
-      {popup && <PopupGate popup={popup} referral={referral} />}
+      {/* El feedback de la llamada con Javi manda sobre cualquier otro pop-up */}
+      {feedbackDue ? <FeedbackGate /> : popup && <PopupGate popup={popup} referral={referral} />}
     </div>
   );
 }

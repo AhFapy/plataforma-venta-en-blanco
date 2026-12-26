@@ -15,7 +15,7 @@ export default async function StudentDetail({ params }: { params: Promise<{ id: 
   const { supabase, profile: me } = await requireStudentsViewer();
   const [{ data: p }, { data: priv }] = await Promise.all([
     supabase.from("profiles").select("id,full_name,avatar_url,role,active,cohort,bio,enrolled_at,last_seen_at,onboarded_at").eq("id", id).maybeSingle(),
-    supabase.from("profile_private").select("email,phone,situation,goal,weekly_hours,objectives,improvements").eq("id", id).maybeSingle(),
+    supabase.from("profile_private").select("email,phone,situation,goal,weekly_hours,fears,objectives,improvements").eq("id", id).maybeSingle(),
   ]);
   if (!p) notFound();
 
@@ -73,6 +73,7 @@ export default async function StudentDetail({ params }: { params: Promise<{ id: 
           <Q q="Situación actual">{situation}</Q>
           <Q q="Horas a la semana que puede dedicar">{priv?.weekly_hours ? `${priv.weekly_hours} h` : null}</Q>
           <Q q="¿Qué quiere conseguir en estos 6 meses?">{priv?.goal}</Q>
+          <Q q="¿Qué le da miedo o le ha frenado?">{priv?.fears}</Q>
         </div>
         <div className="grid sm:grid-cols-2 gap-5">
           <Q q="Sus 3 objetivos">

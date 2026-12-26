@@ -71,6 +71,9 @@ export function ProfileForm({ profile, submitLabel }: { profile: Profile; submit
         <Field label="¿Qué quieres conseguir en estos 6 meses?">
           <textarea name="goal" className="input min-h-20" defaultValue={profile.goal ?? ""} required />
         </Field>
+        <Field label="¿Qué te da miedo o qué te ha frenado hasta ahora?">
+          <textarea name="fears" className="input min-h-20" maxLength={600} defaultValue={profile.fears ?? ""} required placeholder="Sé sincero. Solo lo lee el equipo que te acompaña." />
+        </Field>
       </section>
 
       <section className="space-y-4">

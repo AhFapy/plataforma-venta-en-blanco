@@ -8,7 +8,7 @@ type F = {
   start_date: string; goals_3m: string | null; quick_wins: string | null; stage_goals: string | null;
   active_projects: number; projects_notes: string | null; revenue: number; interviews: number; job_applications: number;
   sessions_manual: number | null; at_risk_manual: boolean | null; guarantee: boolean; testimonial: string; offboarding: string; status: string;
-  onboarding_done: boolean; notes: string | null; objective_due: string | null; objective_met: boolean; objective_met_at: string | null;
+  onboarding_done: boolean; whatsapp_group: boolean; notes: string | null; objective_due: string | null; objective_met: boolean; objective_met_at: string | null;
 };
 
 const L = ({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) => (
@@ -71,6 +71,7 @@ export function FollowupForm({ userId, f, sessionsRecorded, autoRisk }: { userId
               <option value="auto">Automático</option><option value="si">Sí (a mano)</option><option value="no">No (a mano)</option>
             </select>
           </L>
+          <L label="En el grupo de WhatsApp"><select name="whatsapp_group" className="input" defaultValue={f.whatsapp_group ? "si" : "no"}><option value="no">No</option><option value="si">Sí</option></select></L>
           <L label="Garantía"><select name="guarantee" className="input" defaultValue={f.guarantee ? "si" : "no"}><option value="no">No</option><option value="si">Sí</option></select></L>
           <L label="Testimonio"><select name="testimonial" className="input" defaultValue={f.testimonial}><option value="pendiente">Pendiente</option><option value="hecho">Hecho</option></select></L>
           <L label="Offboarding con Javi"><select name="offboarding" className="input" defaultValue={f.offboarding}><option value="pendiente">Pendiente</option><option value="agendado">Agendado</option><option value="hecho">Hecho</option></select></L>

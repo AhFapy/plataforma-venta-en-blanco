@@ -28,6 +28,8 @@ export async function saveProfile(form: FormData) {
   const phone = clean(form.get("phone"), 40);
   const bio = clean(form.get("bio"), 600);
   const goal = clean(form.get("goal"), 600);
+  const fears = clean(form.get("fears"), 600);
+  if (!fears) return { error: "Cuéntanos qué te ha frenado hasta ahora." };
   const hoursIn = Number(form.get("weekly_hours"));
   if (!phone || phone.replace(/\D/g, "").length < 6) return { error: "Pon tu teléfono (WhatsApp)." };
   if (!bio) return { error: "Preséntate en dos líneas." };
@@ -49,6 +51,7 @@ export async function saveProfile(form: FormData) {
       situation,
       goal: clean(form.get("goal"), 600),
       weekly_hours: Number.isFinite(hours) && hours > 0 ? Math.min(hours, 80) : null,
+      fears,
       objectives,
       improvements,
     })

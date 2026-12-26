@@ -1,4 +1,4 @@
-// Puerta del panel (panel.trudsales.com) a la plataforma. Acciones: alta (por defecto), onboardings, analizado, nota, aviso, bandeja, bandeja_ok.
+// Puerta del panel (panel.trudsales.com) a la plataforma. Acciones: alta (por defecto), venta, onboardings, analizado, nota, aviso, bandeja, bandeja_ok.
 // Firma Ed25519: aquí solo está la clave PÚBLICA (app_settings.puente_publica).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -18,6 +18,7 @@ Deno.serve(async (req) => {
     if (b.accion === "analizado") return await analizado(b);
     if (b.accion === "nota") { const { data, error } = await sb.rpc("onboarding_note", { p_id: b.id, p_text: String(b.texto ?? "").slice(0, 8000) }); if (error) throw error; return json(200, { ok: true, avisada: data }); }
     if (b.accion === "aviso") { const { error } = await sb.rpc("csm_avisar", { p_title: b.titulo, p_body: b.texto, p_path: b.ruta, p_url: b.url }); if (error) throw error; return json(200, { ok: true }); }
+    if (b.accion === "venta") return await venta(b);
     return await alta(b);
   } catch (e) {
     console.error(e);
@@ -41,6 +42,7 @@ async function alta(b: any) {
   const email = String(b.email ?? "").trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(422, { error: "email no válido" });
   const nombre = String(b.nombre ?? "").trim().slice(0, 120), tel = String(b.telefono ?? "").trim().slice(0, 40);
+  const contrato = /^https:\/\/sendlink\.co\/documents\/[\w\/-]+$/.test(b.contrato ?? "") ? String(b.contrato) : null;
 
   const { data: ya, error: e1 } = await sb.from("profile_private").select("id,p:profiles(active,role,onboarded_at,created_at)").eq("email", email).maybeSingle();
   if (e1) throw e1;
@@ -54,7 +56,7 @@ async function alta(b: any) {
     }
     // Un reintento tras crear la cuenta termina el envío; quien ya usa la plataforma no recibe la bienvenida
     const reciente = !p.onboarded_at && Date.now() - Date.parse(p.created_at) < 86_400_000;
-    return json(200, { ok: true, resultado: "ya_existia", whatsapp: reciente ? await bienvenida(ya.id) : "no_toca" });
+    return json(200, { ok: true, resultado: "ya_existia", whatsapp: reciente ? await bienvenida(ya.id, contrato) : "no_toca" });
   }
 
   const { data, error } = await sb.auth.admin.createUser({
@@ -62,7 +64,7 @@ async function alta(b: any) {
     user_metadata: { full_name: nombre, phone: tel || null, cohort: new Date().toISOString().slice(0, 7) },
   });
   if (error || !data.user) throw new Error(error?.message ?? "no se pudo crear");
-  const whatsapp = await bienvenida(data.user.id);
+  const whatsapp = await bienvenida(data.user.id, contrato);
   await sb.rpc("rosa_report_dm", {
     p_body: `🆕 Nuevo alumno dado de alta al registrarse su venta\n${nombre} · ${email} · ${tel || "sin teléfono"}` +
       (whatsapp === "enviado" ? "\nLe hemos mandado sus enlaces por WhatsApp." : whatsapp === "sin_telefono" ? "\n⚠️ Sin teléfono válido: mándale tú los enlaces." : ""),
@@ -70,8 +72,19 @@ async function alta(b: any) {
   return json(200, { ok: true, resultado: "creado", whatsapp });
 }
 
-async function bienvenida(id: string): Promise<string> {
-  const { data, error } = await sb.rpc("whatsapp_welcome", { p_user: id });
+// Lo de la venta, para la ficha. Si aún no tiene cuenta, el panel lo reintenta.
+// deno-lint-ignore no-explicit-any
+async function venta(b: any) {
+  const { data: p, error } = await sb.from("profile_private").select("id").eq("email", String(b.email ?? "").trim().toLowerCase()).maybeSingle();
+  if (error) throw error;
+  if (!p) return json(404, { error: "sin cuenta" });
+  const { error: e } = await sb.from("sale_info").upsert({ user_id: p.id, data: b.datos, updated_at: new Date().toISOString() });
+  if (e) throw e;
+  return json(200, { ok: true });
+}
+
+async function bienvenida(id: string, contrato: string | null): Promise<string> {
+  const { data, error } = await sb.rpc("whatsapp_welcome", { p_user: id, p_contract: contrato });
   if (error) { console.error(error); return "error"; }
   return String(data);
 }

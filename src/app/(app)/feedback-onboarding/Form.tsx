@@ -3,14 +3,14 @@
 import { useState, useTransition } from "react";
 import { sendFeedback } from "./actions";
 
-export function FeedbackForm() {
+export function FeedbackForm({ onDone }: { onDone?: () => void }) {
   const [score, setScore] = useState(0);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   if (done) return <p className="text-lg">Gracias. Ya lo tenemos.</p>;
   return (
-    <form className="space-y-7" action={(fd) => start(async () => { fd.set("score", String(score)); const r = await sendFeedback(fd); if (r.ok) setDone(true); else setError(r.error ?? null); })}>
+    <form className="space-y-7" action={(fd) => start(async () => { fd.set("score", String(score)); const r = await sendFeedback(fd); if (r.ok) { setDone(true); onDone?.(); } else setError(r.error ?? null); })}>
       <fieldset className="space-y-2">
         <legend className="font-medium">¿Cuánto te ha servido la llamada?</legend>
         <div className="flex gap-2">

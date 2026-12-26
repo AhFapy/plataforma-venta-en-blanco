@@ -19,6 +19,7 @@ export type Profile = {
   situation: string | null;
   goal: string | null;
   weekly_hours: number | null;
+  fears?: string | null;
   objectives: string[];
   improvements: string[];
   objectives_progress?: number[];
