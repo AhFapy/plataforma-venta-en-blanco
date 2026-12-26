@@ -1,4 +1,4 @@
-// Puerta del panel (panel.trudsales.com) a la plataforma. Acciones: alta (por defecto), onboardings, analizado, nota, aviso.
+// Puerta del panel (panel.trudsales.com) a la plataforma. Acciones: alta (por defecto), onboardings, analizado, nota, aviso, bandeja, bandeja_ok.
 // Firma Ed25519: aquí solo está la clave PÚBLICA (app_settings.puente_publica).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -13,6 +13,8 @@ Deno.serve(async (req) => {
     if (!(await firmado(req, raw))) return json(401, { error: "firma" });
     const b = JSON.parse(raw);
     if (b.accion === "onboardings") return await onboardings();
+    if (b.accion === "bandeja") { const { data, error } = await sb.from("fathom_bandeja").select("id,payload").order("created_at").limit(5); if (error) throw error; return json(200, { llamadas: data }); }
+    if (b.accion === "bandeja_ok") { const { error } = await sb.from("fathom_bandeja").delete().in("id", b.ids ?? []); if (error) throw error; return json(200, { ok: true }); }
     if (b.accion === "analizado") return await analizado(b);
     if (b.accion === "nota") { const { data, error } = await sb.rpc("onboarding_note", { p_id: b.id, p_text: String(b.texto ?? "").slice(0, 8000) }); if (error) throw error; return json(200, { ok: true, avisada: data }); }
     if (b.accion === "aviso") { const { error } = await sb.rpc("csm_avisar", { p_title: b.titulo, p_body: b.texto, p_path: b.ruta, p_url: b.url }); if (error) throw error; return json(200, { ok: true }); }

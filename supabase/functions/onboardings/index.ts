@@ -1,6 +1,6 @@
 // Onboardings de Venta en Blanco: recibe el webhook de la cuenta de Fathom de Javi.
 // Firma Standard Webhooks con FATHOM_WEBHOOK_SECRET.
-// De Fathom solo se guardan onboardings. Cualquier otra llamada de Javi se descarta sin guardar nada.
+// Los onboardings se guardan aquí. Las demás llamadas de Javi esperan en fathom_bandeja a que el panel las recoja (Reportes).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -33,6 +33,9 @@ async function firmaFathom(req: Request, raw: string) {
 }
 
 // deno-lint-ignore no-explicit-any
+const transcripcion = (a: any): string => (a.transcript ?? []).map((u: any) => u?.text?.trim() ? `${u.timestamp ? `[${u.timestamp}] ` : ""}${u.speaker?.display_name ?? "?"}: ${u.text.trim()}` : "").filter(Boolean).join("\n");
+
+// deno-lint-ignore no-explicit-any
 async function fathom(a: any) {
   const url: string | undefined = a.share_url ?? a.url;
   const titulo = String(a.meeting_title ?? a.title ?? "");
@@ -51,15 +54,23 @@ async function fathom(a: any) {
     cands = (data ?? []).filter((d: any) => d.p.role === "alumno");
   }
   const llamadoOnboarding = /onboarding/i.test(titulo);
+  const alPanel = async () => {
+    const lineas = transcripcion(a);
+    if (!a.share_url && !a.url || !lineas) return json(200, { ok: true, ignorado: "sin_transcripcion" });
+    const { error } = await sb.from("fathom_bandeja").insert({ payload: {
+      url: a.share_url ?? a.url, titulo, participantes: (a.calendar_invitees ?? []).map((i: { name?: string; email?: string }) => i?.name || i?.email).filter(Boolean).join(", ").slice(0, 400) || null,
+      inicio: a.recording_start_time ?? null, fin: a.recording_end_time ?? null, transcript: lineas.slice(0, 200_000) } });
+    if (error) throw error;
+    return json(200, { ok: true, al_panel: true });
+  };
   let userId: string | null = cands.length === 1 ? cands[0].id : null; // nunca se adivina entre dos
   if (!llamadoOnboarding) {
     // Sin «onboarding» en el título solo vale si es un alumno que lo tiene pendiente (si no, es otra llamada)
-    if (!userId) return json(200, { ok: true, ignorado: "no_es_onboarding" });
+    if (!userId) return await alPanel();
     const { data: f } = await sb.from("followups").select("onboarding_done").eq("user_id", userId).maybeSingle();
-    if (!f || f.onboarding_done) return json(200, { ok: true, ignorado: "no_es_onboarding" });
+    if (!f || f.onboarding_done) return await alPanel();
   }
-  // deno-lint-ignore no-explicit-any
-  const transcript = (a.transcript ?? []).map((u: any) => u?.text?.trim() ? `${u.timestamp ? `[${u.timestamp}] ` : ""}${u.speaker?.display_name ?? "?"}: ${u.text.trim()}` : "").filter(Boolean).join("\n");
+  const transcript = transcripcion(a);
   if (!url || !transcript) return json(200, { ok: true, ignorado: "sin_transcripcion" });
 
   const ini = Date.parse(a.recording_start_time ?? ""), fin = Date.parse(a.recording_end_time ?? "");
