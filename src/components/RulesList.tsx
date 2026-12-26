@@ -1,7 +1,8 @@
-import { NORMAS } from "@/lib/normas";
+import { NORMAS, NORMAS_AVISO } from "@/lib/normas";
 
 export function RulesList() {
   return (
+    <>
     <ol className="divide-y divide-line">
       {NORMAS.map((n, i) => (
         <li key={n.title} className="flex gap-4 py-4 first:pt-0 last:pb-0">
@@ -13,5 +14,7 @@ export function RulesList() {
         </li>
       ))}
     </ol>
+    <p className="mt-5 rounded-[14px] bg-bg-badge px-4 py-3 text-[15px] font-medium">{NORMAS_AVISO}</p>
+    </>
   );
 }

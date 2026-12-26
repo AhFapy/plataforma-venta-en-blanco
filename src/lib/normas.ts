@@ -8,3 +8,5 @@ export const NORMAS: { title: string; text: string }[] = [
   { title: "Lo que se cuenta dentro se queda dentro", text: "No compartas fuera conversaciones, capturas, llamadas ni datos personales de tus compañeros o de sus clientes. Lo que aprendes y tus propios resultados sí puedes contarlos." },
   { title: "Nada de spam ni de vender lo tuyo a otros alumnos", text: "Y menos aún servicios que compitan con Venta en Blanco o cuya ética de trabajo no vaya de la mano con los valores que fomentamos." },
 ];
+
+export const NORMAS_AVISO = "Si incumples alguna de estas normas, la organización valorará expulsarte o quitarte accesos de la formación.";
