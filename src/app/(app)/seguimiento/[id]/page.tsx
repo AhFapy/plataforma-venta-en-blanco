@@ -11,6 +11,7 @@ import { InPersonEvents } from "./InPersonEvents";
 import { Linkify } from "@/components/Linkify";
 import { ONBOARDING_COLS, type Onboarding, type OnboardingFeedback } from "@/lib/onboardings";
 import { OnboardingBody } from "../onboardings/OnboardingBody";
+import { TestimonialRequest } from "../TestimonialRequest";
 import { SaleCard, type SaleInfo } from "./SaleCard";
 
 export const metadata = { title: "Ficha de seguimiento" };
@@ -19,7 +20,7 @@ const FIELD: Record<string, string> = {
   start_date: "Fecha de entrada", goals_3m: "Objetivos 3 meses", quick_wins: "Quick wins", stage_goals: "Objetivos por etapa",
   active_projects: "Proyectos activos", projects_notes: "Proyectos", revenue: "Facturación", interviews: "Entrevistas",
   job_applications: "Aplicaciones", sessions_manual: "Sesiones (a mano)", at_risk_manual: "En riesgo (a mano)", guarantee: "Garantía",
-  testimonial: "Testimonio", offboarding: "Offboarding", status: "Estado",
+  testimonial: "Testimonio", testimonial_requested_at: "Aviso a Javi para grabar testimonio", testimonial_requested_by: "Quién avisó a Javi", offboarding: "Offboarding", status: "Estado",
   onboarding_done: "Onboarding con Javi", whatsapp_group: "En el grupo de WhatsApp", notes: "Notas", objective_due: "Fecha objetivo", objective_met: "Objetivo cumplido", objective_met_at: "Fecha cumplido",
 };
 const show = (v: unknown) => v === null || v === undefined || v === "" ? "—" : v === true ? "sí" : v === false ? "no" : String(v);
@@ -133,6 +134,11 @@ export default async function FollowupDetail({ params }: { params: Promise<{ id:
           ))}
           {!checkins?.length && <li className="py-3 text-sm text-ink-faint">Aún no hay check-ins.</li>}
         </ul>
+      </section>
+
+      <section className="card p-6 space-y-3">
+        <p className="label">Testimonio en vídeo</p>
+        <TestimonialRequest userId={id} done={f.testimonial === "hecho"} requestedAt={f.testimonial_requested_at} />
       </section>
 
       <InPersonEvents userId={id} events={inPerson} />

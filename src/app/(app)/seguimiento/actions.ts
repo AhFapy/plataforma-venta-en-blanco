@@ -72,6 +72,23 @@ export async function moderateTestimonial(id: string, action: "publicar" | "devo
   return { ok: true };
 }
 
+export async function requestTestimonial(userId: string, note?: string): Promise<R> {
+  const { supabase } = await requireCsm();
+  const { data, error } = await supabase.rpc("request_testimonial", { p_user: userId, p_note: note?.trim() || null });
+  if (error) return { error: "No se ha podido avisar" };
+  if (data) return { error: data as string };
+  revalidatePath("/seguimiento", "layout");
+  return { ok: true };
+}
+
+export async function testimonialDone(userId: string): Promise<R> {
+  const { supabase } = await requireCsm();
+  const { error } = await supabase.from("followups").update({ testimonial: "hecho" }).eq("user_id", userId);
+  if (error) return { error: error.message };
+  revalidatePath("/seguimiento", "layout");
+  return { ok: true };
+}
+
 export async function createCsmEvent(f: FormData): Promise<R> {
   const { supabase } = await requireCsm();
   const title = s(f, "title");
