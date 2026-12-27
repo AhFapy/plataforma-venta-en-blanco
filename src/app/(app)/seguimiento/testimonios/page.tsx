@@ -23,11 +23,11 @@ export default async function ModerateTestimonials() {
     .in("status", ["enviado", "publicado"]).order("updated_at", { ascending: false });
   const rows = (data ?? []) as unknown as T[];
   const pending = rows.filter((r) => r.status === "enviado");
-  // Vídeo: a quién le toca (objetivo cumplido o último mes) y a quién ya se le ha pasado a Javi
+  // Vídeo: a quién le toca (objetivo cumplido) y a quién ya se le ha pasado a Javi
   const ovBy = new Map(((ov ?? []) as Overview[]).map((o) => [o.user_id, o]));
   const video = (fu ?? []).filter((f) => f.testimonial !== "hecho" && ovBy.has(f.user_id)).map((f) => ({ f, o: ovBy.get(f.user_id)! }));
   const toRecord = video.filter(({ f }) => f.testimonial_requested_at);
-  const candidates = video.filter(({ f, o }) => !f.testimonial_requested_at && (f.objective_met || (f.status === "activo" && o.month >= 6)));
+  const candidates = video.filter(({ f }) => !f.testimonial_requested_at && f.objective_met);
   const published = rows.filter((r) => r.status === "publicado");
 
   const Card = ({ t }: { t: T }) => (
@@ -47,7 +47,7 @@ export default async function ModerateTestimonials() {
   return (
     <div className="space-y-8 max-w-3xl">
       <PageHeader title="Testimonios por" emphasis="conseguir." />
-      {([["Le toca grabar", candidates, "Nadie nuevo que haya cumplido su objetivo o esté en el mes 6."], ["Pendiente de grabar con Javi", toRecord, "Nadie pendiente de grabar."]] as const).map(([title, items, empty]) => (
+      {([["Le toca grabar", candidates, "Nadie nuevo que haya cumplido su objetivo."], ["Pendiente de grabar con Javi", toRecord, "Nadie pendiente de grabar."]] as const).map(([title, items, empty]) => (
         <section key={title} className="space-y-3">
           <p className="label">{title}</p>
           {items.length === 0 && <p className="text-sm text-ink-muted">{empty}</p>}
