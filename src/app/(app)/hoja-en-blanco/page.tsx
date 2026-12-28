@@ -61,13 +61,15 @@ export default async function HojaEnBlanco({ searchParams }: { searchParams: Pro
     const groups = cur.courses
       .map((c) => ({ course: c, items: cur.ordered.filter((l) => l.course.id === c.id && byLesson.has(l.id)) }))
       .filter((g) => g.items.length > 0);
+    const visible = new Set(cur.ordered.map((l) => l.id));
+    const old = (subs ?? []).filter((s) => !visible.has(s.lesson_id)); // de clases «Deberes» que ya no están
     const corrected = (subs ?? []).filter((s) => s.feedback).length;
 
-    if (!groups.length) {
+    if (!groups.length && !old.length) {
       return (
         <section className="feed-card p-8 text-center space-y-3">
           <p className="text-lg font-semibold">Aún no has entregado ningún deber</p>
-          <p className="text-ink-muted max-w-md mx-auto">Al final de cada clase tienes una caja para entregar el ejercicio: texto, un PDF, un audio… Todo lo que entregues aparece aquí.</p>
+          <p className="text-ink-muted max-w-md mx-auto">Aquí aparecen los ejercicios que entregues en las clases.</p>
           {cur.next && <Link href={`/formacion/leccion/${cur.next.id}`} className="btn btn-dark inline-flex">Ir a mi próxima clase <ArrowRight size={15} /></Link>}
         </section>
       );
@@ -76,6 +78,22 @@ export default async function HojaEnBlanco({ searchParams }: { searchParams: Pro
     return (
       <div className="space-y-8">
         <p className="text-sm text-ink-muted">{subs?.length} {subs?.length === 1 ? "deber entregado" : "deberes entregados"} · {corrected} {corrected === 1 ? "corregido" : "corregidos"}</p>
+        {old.length > 0 && (
+          <section className="space-y-3">
+            <p className="label">Entregas anteriores</p>
+            {old.map((s) => {
+              const url = s.file_path ? signed.get(s.file_path) : undefined;
+              return (
+                <article key={s.lesson_id} className="feed-card p-5 space-y-3">
+                  <p className="text-xs text-ink-faint">Entregado {timeAgo(s.updated_at)}</p>
+                  {s.body && <p className="text-[15px] leading-relaxed whitespace-pre-line break-words"><Linkify text={s.body} /></p>}
+                  {url && <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full bg-bg-badge px-3 py-1.5 text-sm hover:text-brand max-w-full"><Paperclip size={14} className="shrink-0" /><span className="truncate">{s.file_name}</span></a>}
+                  {s.feedback && <div className="rounded-[16px] bg-accent-soft p-4"><p className="text-sm font-semibold text-brand-deep mb-1">Corrección del equipo</p><p className="text-[15px] leading-relaxed whitespace-pre-line"><Linkify text={s.feedback} /></p></div>}
+                </article>
+              );
+            })}
+          </section>
+        )}
         {groups.map(({ course, items }) => (
           <section key={course.id} className="space-y-3">
             <p className="label">{course.title}</p>

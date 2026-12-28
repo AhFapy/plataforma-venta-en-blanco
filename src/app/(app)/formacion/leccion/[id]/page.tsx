@@ -37,6 +37,10 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const moduleLessons = cur.lessons.filter((l) => l.module_id === lesson.module_id);
   const { count: quizN } = await supabase.from("quiz_questions").select("id", { count: "exact", head: true }).eq("module_id", lesson.module_id);
   const hasQuiz = (quizN ?? 0) > 0;
+  // Con las preguntas abiertas publicadas, los deberes pasan al quiz. Solo se enseña la caja si ya entregó algo.
+  const { data: openRows } = await supabase.from("quiz_open").select("module_id");
+  const openN = (openRows ?? []).filter((o) => o.module_id === lesson.module_id).length;
+  const homeworkInQuiz = hasQuiz && (openRows ?? []).length > 0;
   const moduleDone = st.total > 0 && st.done === st.total;
   const isLastOfModule = moduleLessons.at(-1)?.id === lesson.id;
   // Registro de visualización (métricas del equipo)
@@ -99,14 +103,14 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
           </section>
         )}
 
-        <HomeworkBox lessonId={lesson.id} userId={profile.id} sub={sub} />
+        {(!homeworkInQuiz || sub) && <HomeworkBox lessonId={lesson.id} userId={profile.id} sub={sub} />}
 
         {hasQuiz && (isLastOfModule || moduleDone) && (
           <section className="rounded-[24px] bg-[#0c1f15] text-[#f5f4ef] on-dark p-6 flex flex-wrap items-center justify-between gap-4">
             <div>
               <p className="text-sm text-[#a4a8a4]">Fin del módulo</p>
               <p className="text-xl font-semibold tracking-[-0.02em]">Quiz: {lesson.module.title}</p>
-              <p className="text-sm text-[#a4a8a4] mt-1">{moduleDone ? `${quizN} preguntas · +20 pts al aprobar` : "Se abre al terminar todas las clases del módulo"}</p>
+              <p className="text-sm text-[#a4a8a4] mt-1">{moduleDone ? `${(quizN ?? 0) + openN} preguntas · +20 pts al aprobar` : "Se abre al terminar todas las clases del módulo"}</p>
             </div>
             {moduleDone
               ? <Link href={`/formacion/quiz/${lesson.module_id}`} className="btn bg-accent text-on-accent">Hacer el quiz <ArrowRight size={15} /></Link>

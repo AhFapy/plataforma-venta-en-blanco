@@ -2,14 +2,16 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, RotateCcw, X, Zap } from "lucide-react";
-import { checkAnswer, submitQuiz, type QuizResult } from "./actions";
+import { ArrowRight, Check, PenLine, RotateCcw, X, Zap } from "lucide-react";
+import { checkAnswer, submitOpen, submitQuiz, type OpenResult, type QuizResult } from "./actions";
 import { Confetti, NewBadges, vibrate } from "../../../entrena/ui";
 
 type Q = { id: string; question: string; options: string[] };
+export type OpenQ = { id: string; prompt: string; solved: { body: string; feedback: string } | null };
+type OpenState = { body: string; result: OpenResult | null };
 type Feedback = { ok: boolean; correct: number; explanation: string | null };
 
-export function Quiz({ moduleId, questions, backHref }: { moduleId: string; questions: Q[]; backHref: string }) {
+export function Quiz({ moduleId, questions, open, backHref }: { moduleId: string; questions: Q[]; open: OpenQ[]; backHref: string }) {
   const [i, setI] = useState(0);
   const [answers, setAnswers] = useState<number[]>(() => questions.map(() => -1));
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -17,8 +19,11 @@ export function Quiz({ moduleId, questions, backHref }: { moduleId: string; ques
   const [result, setResult] = useState<QuizResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [opens, setOpens] = useState<OpenState[]>(() => open.map((o) => ({ body: o.solved?.body ?? "", result: o.solved ? { status: "bien", feedback: o.solved.feedback } : null })));
+  const total = questions.length + open.length;
   const q = questions[i];
-  const last = i === questions.length - 1;
+  const oi = i - questions.length; // posición dentro de las abiertas
+  const last = i === total - 1;
 
   function pick(k: number) {
     if (feedback || pending) return;
@@ -35,6 +40,7 @@ export function Quiz({ moduleId, questions, backHref }: { moduleId: string; ques
   }
 
   function advance() {
+    setError(null);
     if (!last) { setI(i + 1); setFeedback(null); return; }
     start(async () => {
       const r = await submitQuiz(moduleId, answers);
@@ -45,7 +51,7 @@ export function Quiz({ moduleId, questions, backHref }: { moduleId: string; ques
   }
 
   function reset() {
-    setResult(null); setI(0); setFeedback(null); setCombo(0); setAnswers(questions.map(() => -1));
+    setResult(null); setI(0); setFeedback(null); setCombo(0); setAnswers(questions.map(() => -1)); setError(null);
   }
 
   if (result) {
@@ -79,6 +85,16 @@ export function Quiz({ moduleId, questions, backHref }: { moduleId: string; ques
               </li>
             );
           })}
+          {open.map((o, k) => {
+            const r = opens[k].result;
+            return (
+              <li key={o.id} className="card p-5 space-y-2">
+                <p className="font-medium flex gap-2">{r?.status === "bien" ? <Check size={18} className="text-brand shrink-0 mt-0.5" /> : <PenLine size={18} className="text-ink-faint shrink-0 mt-0.5" />}<span className="whitespace-pre-line">{o.prompt}</span></p>
+                {opens[k].body && <p className="text-sm pl-6 whitespace-pre-line break-words">{opens[k].body}</p>}
+                <p className="text-sm text-ink-muted pl-6">{r ? r.feedback : "Sin corregir."}</p>
+              </li>
+            );
+          })}
         </ol>
 
         <div className="flex flex-wrap gap-3">
@@ -89,13 +105,20 @@ export function Quiz({ moduleId, questions, backHref }: { moduleId: string; ques
     );
   }
 
+  if (oi >= 0) {
+    return (
+      <OpenStep key={open[oi].id} q={open[oi]} n={i + 1} total={total} state={opens[oi]} last={last} finishing={pending} finishError={error}
+        onChange={(st) => setOpens((prev) => prev.map((x, k) => (k === oi ? st : x)))} onNext={advance} />
+    );
+  }
+
   return (
     <section className={`card p-6 sm:p-8 space-y-6 ${feedback && !feedback.ok ? "shake" : ""}`}>
       <div className="flex items-center justify-between text-sm text-ink-muted">
-        <span>Pregunta {i + 1} de {questions.length}</span>
+        <span>Pregunta {i + 1} de {total}</span>
         {combo >= 2 && <span key={combo} className="pop-in badge !bg-accent !text-on-accent font-semibold"><Zap size={12} /> {combo} seguidas</span>}
       </div>
-      <div className="h-1.5 rounded-full bg-bg-badge overflow-hidden"><div className="h-full bg-brand transition-all" style={{ width: `${((i + (feedback ? 1 : 0)) / questions.length) * 100}%` }} /></div>
+      <div className="h-1.5 rounded-full bg-bg-badge overflow-hidden"><div className="h-full bg-brand transition-all" style={{ width: `${((i + (feedback ? 1 : 0)) / total) * 100}%` }} /></div>
       <h2 className="text-[22px] sm:text-[26px] leading-tight font-semibold tracking-[-0.03em]">{q.question}</h2>
       <div className="space-y-2.5">
         {q.options.map((o, k) => {
@@ -118,6 +141,66 @@ export function Quiz({ moduleId, questions, backHref }: { moduleId: string; ques
           <button type="button" className="btn btn-dark" disabled={pending} onClick={advance}>{last ? (pending ? "Corrigiendo…" : "Ver resultado") : "Siguiente"} <ArrowRight size={15} /></button>
         </div>
       )}
+    </section>
+  );
+}
+
+/** Pregunta para escribir: la corrige la IA y se puede mejorar las veces que haga falta. */
+function OpenStep({ q, n, total, state, last, finishing, finishError, onChange, onNext }: {
+  q: OpenQ; n: number; total: number; state: OpenState; last: boolean; finishing: boolean; finishError: string | null;
+  onChange: (s: OpenState) => void; onNext: () => void;
+}) {
+  const [editing, setEditing] = useState(!state.result);
+  const [error, setError] = useState<string | null>(null);
+  const [canSkip, setCanSkip] = useState(false);
+  const [pending, start] = useTransition();
+  const r = state.result;
+  const ok = r?.status === "bien";
+
+  function send() {
+    setError(null);
+    if (state.body.trim().length < 10) { setError("Desarróllala un poco más."); return; }
+    start(async () => {
+      const x = await submitOpen(q.id, state.body).catch(() => ({ error: "Se ha cortado la conexión. Inténtalo de nuevo.", unavailable: true, result: undefined }));
+      if (!x.result) { setError(x.error ?? "Error"); setCanSkip(!!x.unavailable); return; }
+      onChange({ body: state.body, result: x.result });
+      setEditing(false);
+      vibrate(x.result.status === "bien" ? 20 : [30, 40, 30]);
+    });
+  }
+
+  return (
+    <section className="card p-6 sm:p-8 space-y-6">
+      <div className="flex items-center justify-between text-sm text-ink-muted">
+        <span>Pregunta {n} de {total}</span>
+        <span className="badge"><PenLine size={12} /> Para escribir</span>
+      </div>
+      <div className="h-1.5 rounded-full bg-bg-badge overflow-hidden"><div className="h-full bg-brand transition-all" style={{ width: `${((n - (r && !editing ? 0 : 1)) / total) * 100}%` }} /></div>
+      <h2 className="text-[20px] sm:text-[23px] leading-snug font-semibold tracking-[-0.025em] whitespace-pre-line">{q.prompt}</h2>
+      {editing ? (
+        <>
+          <textarea value={state.body} onChange={(e) => onChange({ body: e.target.value, result: state.result })} disabled={pending} rows={6} maxLength={3000}
+            aria-label="Tu respuesta" className="input min-h-[150px] resize-y" placeholder="Escríbelo como lo dirías tú…" />
+          {error && <p className="text-sm text-red-700">{error}</p>}
+          <div className="flex flex-wrap gap-3">
+            <button type="button" className="btn btn-dark" disabled={pending || finishing} onClick={send}>{pending ? "Corrigiendo…" : "Corregir"}</button>
+            {(canSkip || r) && !pending && <button type="button" className="btn btn-ghost" disabled={finishing} onClick={onNext}>{last ? "Ver resultado" : "Seguir"} <ArrowRight size={15} /></button>}
+          </div>
+        </>
+      ) : (
+        <div className="pop-in space-y-4">
+          <p className="rounded-[16px] border border-line px-5 py-4 text-[15px] whitespace-pre-line break-words">{state.body}</p>
+          <div className={`rounded-[16px] p-5 space-y-1 ${ok ? "bg-brand-soft" : "bg-bg-badge"}`}>
+            <p className="font-semibold flex items-center gap-2">{ok ? <><Check size={16} className="text-brand" /> Bien resuelta</> : "Dale otra vuelta"}</p>
+            <p className="text-[15px] text-ink-muted">{r?.feedback}</p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            {!ok && <button type="button" className="btn btn-dark" disabled={finishing} onClick={() => setEditing(true)}><RotateCcw size={15} /> Mejorarla</button>}
+            <button type="button" className={`btn ${ok ? "btn-dark" : "btn-ghost"}`} disabled={finishing} onClick={onNext}>{last ? (finishing ? "Calculando…" : "Ver resultado") : "Siguiente"} <ArrowRight size={15} /></button>
+          </div>
+        </div>
+      )}
+      {finishError && <p className="text-sm text-red-700">{finishError}</p>}
     </section>
   );
 }

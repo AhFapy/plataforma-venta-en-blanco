@@ -6,7 +6,7 @@ import type { Course, Lesson, LessonMedia, Module } from "@/lib/types";
 import { deleteRow, saveCourse, saveLesson, saveModule } from "../../actions";
 import { ActionForm, DeleteButton } from "../../ActionForm";
 import { CourseFields, LessonFields, ModuleFields } from "../../fields";
-import { QuizEditor, type QuizQ } from "../../QuizEditor";
+import { QuizEditor, type OpenQ, type QuizQ } from "../../QuizEditor";
 
 export default async function AdminCourse({ params }: { params: Promise<{ courseId: string }> }) {
   const { courseId } = await params;
@@ -21,6 +21,10 @@ export default async function AdminCourse({ params }: { params: Promise<{ course
   const ls = (lessons ?? []) as Lesson[];
   const { data: mediaRows } = await supabase.from("lesson_media").select("*").in("lesson_id", ls.map((l) => l.id));
   const media = new Map(((mediaRows ?? []) as LessonMedia[]).map((m) => [m.lesson_id, m]));
+  const opens = new Map(await Promise.all(modules.map(async (m) => {
+    const { data } = await supabase.rpc("quiz_open_admin_list", { p_module: m.id });
+    return [m.id, (data ?? []) as OpenQ[]] as const;
+  })));
   const quizzes = new Map(await Promise.all(modules.map(async (m) => {
     const { data } = await supabase.rpc("quiz_admin_list", { p_module: m.id });
     return [m.id, (data ?? []) as QuizQ[]] as const;
@@ -75,7 +79,7 @@ export default async function AdminCourse({ params }: { params: Promise<{ course
               ))}
             </ul>
 
-            <QuizEditor moduleId={m.id} questions={quizzes.get(m.id) ?? []} />
+            <QuizEditor moduleId={m.id} questions={quizzes.get(m.id) ?? []} open={opens.get(m.id) ?? []} />
 
             <details className="rounded-[14px] bg-bg p-4">
               <summary className="cursor-pointer text-sm font-medium">+ Añadir lección</summary>

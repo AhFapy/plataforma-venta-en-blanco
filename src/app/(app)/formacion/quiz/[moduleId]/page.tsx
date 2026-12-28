@@ -4,8 +4,9 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Lock } from "lucide-react";
 import { requireMember } from "@/lib/auth";
 import { getCurriculum } from "@/lib/data";
-import { Quiz } from "./Quiz";
+import { Quiz, type OpenQ } from "./Quiz";
 
+export const maxDuration = 60; // la corrección de las abiertas tarda unos segundos
 export const metadata = { title: "Quiz del módulo" };
 
 export default async function QuizPage({ params }: { params: Promise<{ moduleId: string }> }) {
@@ -15,10 +16,20 @@ export default async function QuizPage({ params }: { params: Promise<{ moduleId:
   const mod = cur.modules.find((m) => m.id === moduleId);
   if (!mod) notFound();
   const course = cur.courses.find((c) => c.id === mod.course_id)!;
-  const [{ data: qs }, { data: attempt }] = await Promise.all([
+  const [{ data: qs }, { data: attempt }, { data: os }] = await Promise.all([
     supabase.from("quiz_questions").select("id,question,options,position").eq("module_id", moduleId).order("position"),
     supabase.from("quiz_attempts").select("best,total,passed,attempts").eq("user_id", profile.id).eq("module_id", moduleId).maybeSingle(),
+    supabase.from("quiz_open").select("id,prompt").eq("module_id", moduleId).order("position"),
   ]);
+  const openIds = (os ?? []).map((o) => o.id);
+  const { data: solved } = openIds.length
+    ? await supabase.from("quiz_open_answers").select("question_id,body,feedback").eq("user_id", profile.id).eq("status", "bien").in("question_id", openIds).order("created_at")
+    : { data: [] };
+  const bySolved = new Map((solved ?? []).map((a) => [a.question_id, a]));
+  const open: OpenQ[] = (os ?? []).map((o) => {
+    const a = bySolved.get(o.id);
+    return { id: o.id, prompt: o.prompt, solved: a ? { body: a.body, feedback: a.feedback ?? "" } : null };
+  });
   const questions = (qs ?? []) as { id: string; question: string; options: string[] }[];
   if (!questions.length) notFound();
   const st = cur.states.get(mod.id);
@@ -32,11 +43,11 @@ export default async function QuizPage({ params }: { params: Promise<{ moduleId:
       <header className="space-y-2">
         <p className="label">Quiz · {mod.title}</p>
         <h1 className="text-[32px] sm:text-[40px] leading-[1.05] font-semibold tracking-[-0.035em]">¿Lo tienes <span className="em">claro?</span></h1>
-        <p className="text-ink-muted">{questions.length} preguntas. Se aprueba con un 70 %. Puedes repetirlo las veces que quieras.</p>
+        <p className="text-ink-muted">{questions.length + open.length} preguntas{open.length > 0 && <>, {open.length === 1 ? "la última" : `las ${open.length} últimas`} para escribir</>}. Se aprueba con un 70 %. Puedes repetirlo las veces que quieras.</p>
         {attempt && <p className="text-sm">{attempt.passed ? <span className="badge !bg-accent-soft !text-brand-deep">Aprobado · mejor nota {attempt.best}/{attempt.total}</span> : <span className="badge">Mejor nota {attempt.best}/{attempt.total} · {attempt.attempts} {attempt.attempts === 1 ? "intento" : "intentos"}</span>}</p>}
       </header>
       {ready ? (
-        <Quiz moduleId={mod.id} questions={questions} backHref={back} />
+        <Quiz moduleId={mod.id} questions={questions} open={open} backHref={back} />
       ) : (
         <section className="card p-8 text-center space-y-3">
           <Lock size={22} className="mx-auto text-ink-faint" />

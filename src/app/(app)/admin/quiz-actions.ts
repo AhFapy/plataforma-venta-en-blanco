@@ -40,3 +40,23 @@ export async function deleteQuizQuestion(id: string): Promise<R> {
   revalidatePath("/", "layout");
   return { ok: true };
 }
+
+export async function saveOpenQuestion(f: FormData): Promise<R> {
+  const { supabase } = await requireStaff();
+  const id = s(f, "id");
+  const row = { module_id: s(f, "module_id"), position: Number(s(f, "position")) || 1, prompt: s(f, "prompt"), looking_for: s(f, "looking_for"), published: f.get("published") === "on" };
+  if (!row.prompt) return { error: "Falta la pregunta" };
+  if (!row.looking_for) return { error: "Falta qué tiene que tener la respuesta" };
+  const { error } = id ? await supabase.from("quiz_open").update(row).eq("id", id) : await supabase.from("quiz_open").insert(row);
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function deleteOpenQuestion(id: string): Promise<R> {
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.from("quiz_open").delete().eq("id", id);
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
