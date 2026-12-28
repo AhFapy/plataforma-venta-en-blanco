@@ -122,7 +122,7 @@ export function Exam({ first, userId }: { first: ExamView; userId: string }) {
 
             {it.lines && (
               <div className="space-y-2">
-                <p className="text-[15px] font-semibold">1. Toca la frase del closer donde se rompe la llamada</p>
+                <p className="text-[15px] font-semibold">1. Toca la primera frase del closer donde se rompe la llamada</p>
                 {it.lines.map((l, i) => l.who === "closer" ? (
                   <button key={i} type="button" aria-pressed={line === i} onClick={() => setLine(i)} className={`ml-auto block w-fit max-w-[88%] min-h-11 text-left rounded-[18px] rounded-br-[6px] border px-4 py-3 text-[15px] ${line === i ? "border-red-700 bg-red-700 text-white" : "border-line bg-surface hover:border-brand"}`}>{l.text}</button>
                 ) : <Bubble key={i}>{l.text}</Bubble>)}

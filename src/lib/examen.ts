@@ -22,7 +22,7 @@ export type ExamResult = {
 
 export const PARTS = [
   { key: "situacion", title: "Situaciones", min: 12, weight: 35, desc: "20 momentos reales de una venta. Elige qué harías tú. No puedes volver atrás." },
-  { key: "error", title: "Caza el error", min: 5, weight: 15, desc: "Tres trozos de llamada. Marca la frase donde se rompe y di por qué." },
+  { key: "error", title: "Caza el error", min: 5, weight: 15, desc: "Tres trozos de llamada. Marca la primera frase donde se rompe y di por qué." },
   { key: "llamada", title: "La llamada", min: 8, weight: 25, desc: "Un lead que no conoces, de principio a fin. Nadie te dirá si vas bien." },
   { key: "voz", title: "Tu voz", min: 5, weight: 25, desc: "Oyes tres objeciones y contestas hablando. Un minuto como mucho y una sola toma." },
 ] as const;
