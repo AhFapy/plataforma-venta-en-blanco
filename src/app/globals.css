@@ -135,3 +135,29 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
   .pop-in, .shake, .ring-bell { animation: none; }
   .confetti { display: none; }
 }
+
+/* Certificado: A4 apaisado. Todo en cqw para que se vea igual en móvil, ordenador e impreso */
+.cert-wrap { padding: 0 16px 32px; max-width: 1100px; margin: 0 auto; }
+.cert { position: relative; container-type: inline-size; aspect-ratio: 297 / 210; background: #0c1f15; color: #f5f4ef; overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.cert-in { position: absolute; inset: 0; padding: 6cqw 7cqw; display: flex; flex-direction: column; justify-content: space-between; }
+.cert header { display: flex; align-items: center; gap: 1.4cqw; font-size: 2.2cqw; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; }
+.cert header i { font-family: var(--font-serif); font-weight: 400; color: #c5ff5b; letter-spacing: 0; }
+.cert small { display: block; font-size: 1.25cqw; font-weight: 400; color: #a4b5a9; letter-spacing: 0; }
+.cert-iso img { width: 4.6cqw; height: auto; }
+.cert-kind { font-size: 2cqw; color: #c5ff5b; font-weight: 500; }
+.cert h1 { font-family: var(--font-serif); font-style: italic; font-weight: 400; font-size: 8.6cqw; line-height: 1.05; margin: 1.2cqw 0 1.8cqw; overflow-wrap: anywhere; }
+.cert-text { font-size: 1.75cqw; line-height: 1.5; max-width: 62cqw; color: #dfe7df; }
+.cert footer { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4cqw; align-items: end; font-size: 1.6cqw; }
+.cert footer span { display: block; height: 6cqw; border-bottom: 1px solid #6e8676; margin-bottom: 1cqw; }
+.cert footer b { font-weight: 600; }
+.cert-meta { text-align: right; }
+.cert-sample { position: absolute; right: 7cqw; top: 6.6cqw; font-size: 1.5cqw; font-weight: 600; border: 1px solid #c5ff5b; color: #c5ff5b; border-radius: 99px; padding: .5cqw 1.6cqw; }
+@media print {
+  @page { size: A4 landscape; margin: 0; }
+  body:has(.cert-page) * { visibility: hidden; }
+  body:has(.cert-page) .cert, body:has(.cert-page) .cert * { visibility: visible; }
+  .cert-page { position: absolute; overflow: visible; background: none; }
+  .cert-actions { display: none !important; }
+  .cert-wrap { padding: 0; max-width: none; }
+  .cert { width: 297mm; height: 209.5mm; aspect-ratio: auto; }
+}
