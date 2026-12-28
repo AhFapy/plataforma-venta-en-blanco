@@ -25,6 +25,7 @@ export function Result({ first }: { first: ExamResult }) {
         <p className="label">Examen entregado</p>
         <h1 className="text-[36px] sm:text-[46px] leading-[1.02] font-semibold tracking-[-0.035em]">Estamos escuchando <span className="em">tus respuestas.</span></h1>
         <p className="text-[17px] text-ink-muted">Suele tardar menos de un minuto. Puedes cerrar la página: la nota se guarda sola.</p>
+        {r.grade_error && <p className="text-[15px]">Está tardando más de lo normal. Tus respuestas están guardadas y se vuelve a intentar solo.</p>}
         <div className="h-1.5 w-40 rounded-full bg-bg-badge overflow-hidden"><div className="h-full w-1/2 bg-brand animate-pulse" /></div>
       </section>
     );

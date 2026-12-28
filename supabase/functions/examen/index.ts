@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
           if (e) throw e;
           url = u.signedUrl;
         }
-        clips.push({ i: c.i, url, secs: c.secs, context: c.context, objection: c.objection, looking_for: c.looking_for });
+        clips.push({ i: c.i, url, secs: c.secs, heard: c.heard, context: c.context, objection: c.objection, looking_for: c.looking_for });
       }
       return json(200, { clips: data ? clips : null });
     }
