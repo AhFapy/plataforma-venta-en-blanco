@@ -8,6 +8,29 @@ import { examVoice } from "../actions";
 
 const MAX = 60;
 
+type Recog = { lang: string; continuous: boolean; interimResults: boolean; start(): void; stop(): void; onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null };
+
+/** Lo que va entendiendo el navegador. Solo se usa si falla el servicio que transcribe la grabación. */
+function listen() {
+  const w = window as unknown as { SpeechRecognition?: new () => Recog; webkitSpeechRecognition?: new () => Recog };
+  const C = w.SpeechRecognition ?? w.webkitSpeechRecognition;
+  if (!C) return async () => null;
+  let text = "", live = true, done = () => {};
+  const ended = new Promise<void>((r) => { done = r; });
+  try {
+    const r = new C();
+    r.lang = "es-ES"; r.continuous = true; r.interimResults = false;
+    r.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) text += ` ${e.results[i][0].transcript}`; };
+    r.onend = () => { live = false; done(); };
+    r.onerror = () => {};
+    r.start();
+    return async () => {
+      if (live) { r.stop(); await Promise.race([ended, new Promise((x) => setTimeout(x, 1500))]); }
+      return text.trim() || null;
+    };
+  } catch { return async () => null; }
+}
+
 export function useMic() {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +81,7 @@ export function Voice({ v, item, userId, stream, askMic, out, apply }: { v: Exam
   const [count, setCount] = useState(3);
   const [secs, setSecs] = useState(0);
   const rec = useRef<MediaRecorder | null>(null);
-  const clip = useRef<{ blob: Blob | null; secs: number; path?: string }>({ blob: null, secs: 0 });
+  const clip = useRef<{ blob: Blob | null; secs: number; heard?: string | null; path?: string }>({ blob: null, secs: 0 });
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; window.speechSynthesis?.cancel(); if (rec.current?.state === "recording") rec.current.stop(); }; }, []);
 
@@ -73,7 +96,7 @@ export function Voice({ v, item, userId, stream, askMic, out, apply }: { v: Exam
         if (error) throw error;
         clip.current.path = path;
       }
-      if (!apply(await examVoice(v.id, v.idx, clip.current.path ?? null, clip.current.secs))) setPhase("falla");
+      if (!apply(await examVoice(v.id, v.idx, clip.current.path ?? null, clip.current.secs, clip.current.heard ?? null))) setPhase("falla");
     } catch { setPhase("falla"); }
   }, [apply, userId, v.id, v.idx]);
 
@@ -105,13 +128,16 @@ export function Voice({ v, item, userId, stream, askMic, out, apply }: { v: Exam
     const chunks: Blob[] = [];
     const t0 = Date.now();
     r.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-    r.onstop = () => {
+    r.onstop = async () => {
       if (!alive.current) return;
-      clip.current = { blob: new Blob(chunks, { type: r.mimeType || "audio/webm" }), secs: Math.min(MAX, (Date.now() - t0) / 1000) };
+      const secs = Math.min(MAX, (Date.now() - t0) / 1000);
+      setPhase("sube");
+      clip.current = { blob: new Blob(chunks, { type: r.mimeType || "audio/webm" }), secs, heard: await heard() };
       void send();
     };
     rec.current = r;
     r.start();
+    const heard = listen();
     setSecs(0); setPhase("graba");
   }
 

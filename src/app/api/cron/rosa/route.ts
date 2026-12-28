@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { pedirCorreccion } from "@/lib/examen-voz";
 
 /**
  * Rosa: recordatorios diarios (Vercel Cron, 1 vez al día a las 9:00 de España).
@@ -22,6 +23,10 @@ export async function GET(req: Request) {
   // Liga de Entrena: insignias y aviso al podio de la semana pasada (no repite si ya está hecho)
   const { data: settled } = await db.rpc("league_settle");
   created += Number(settled ?? 0);
+
+  // Exámenes que se quedaron sin corregir (se cerró la página o falló el servicio)
+  const { data: pend } = await db.from("exam_attempts").select("id").eq("status", "corrigiendo").limit(20);
+  await Promise.all((pend ?? []).map((x) => pedirCorreccion(x.id)));
 
   // 1) Directos de hoy
   const from = new Date(Date.now() - 2 * 3600_000).toISOString();

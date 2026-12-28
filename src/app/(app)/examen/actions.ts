@@ -27,8 +27,8 @@ export async function examBegin(id: string) { return call("exam_begin", { p_id: 
 export async function examAnswer(id: string, part: number, idx: number, option: number, line: number | null = null) {
   return call("exam_answer", { p_id: id, p_part: part, p_idx: idx, p_option: option, p_line: line });
 }
-export async function examVoice(id: string, idx: number, path: string | null, secs: number) {
-  return call("exam_voice_done", { p_id: id, p_idx: idx, p_path: path, p_secs: Math.round(secs) });
+export async function examVoice(id: string, idx: number, path: string | null, secs: number, heard: string | null) {
+  return call("exam_voice_done", { p_id: id, p_idx: idx, p_path: path, p_secs: Math.round(secs), p_heard: heard });
 }
 export async function examResult(id: string, kick: boolean) {
   const { supabase } = await requireCsm();
