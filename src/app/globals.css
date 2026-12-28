@@ -141,9 +141,6 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 .cert { position: relative; container-type: inline-size; aspect-ratio: 297 / 210; background: #fdfcf8; color: #0c1f15; overflow: hidden; box-shadow: 0 24px 60px -24px #0c1f1566; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .cert-art { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cert-micro text { font: 600 15px var(--font-sans); fill: #16734b; }
-.cert-ring { font: 500 48px var(--font-sans); fill: #f5f4ef; }
-.cert-eagle { position: absolute; left: 73.94cqw; top: 26.94cqw; width: 11cqw; translate: -50% -50%; }
-.cert-eagle img { width: 100%; height: auto; }
 .cert-in { position: absolute; inset: 0; padding: 7cqw 7.4cqw 6.6cqw; display: flex; flex-direction: column; justify-content: space-between; }
 .cert small { display: block; font-size: 1.25cqw; font-weight: 400; color: #55625a; letter-spacing: 0; }
 .cert-logo { font-size: 2.5cqw; font-weight: 600; letter-spacing: -.03em; line-height: 1.15; }
