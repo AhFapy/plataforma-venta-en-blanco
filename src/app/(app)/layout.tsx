@@ -14,6 +14,7 @@ import { PopupGate } from "@/components/PopupGate";
 import { SellerAlert } from "@/components/SellerAlert";
 import { FeedbackGate } from "@/components/FeedbackGate";
 import { RulesGate } from "@/components/RulesGate";
+import { SalasProvider } from "@/components/salas/SalasProvider";
 import { getActivePopup } from "@/lib/popups";
 import { getReferralInfo } from "@/lib/referral-code";
 
@@ -29,7 +30,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const csm = isCsmRole(profile.role);
   // El CSM solo ve Alumnos dentro de admin
   const adminHref = staff ? "/admin" : profile.role === "csm" ? "/admin/alumnos" : null;
-  const [notes, settings, popup, { data: unreadDm }, { data: entrena }, { data: feedbackDue }, rules] = await Promise.all([getNotifications(supabase, 12, profile.id), getSettings(supabase), getActivePopup(supabase, profile.id), supabase.rpc("unread_dm_count"), supabase.rpc("entrena_open"), supabase.rpc("onboarding_feedback_due"), supabase.from("rules_acceptances").select("accepted_at").eq("user_id", profile.id).maybeSingle()]);
+  const [notes, settings, popup, { data: unreadDm }, { data: entrena }, { data: feedbackDue }, rules, { data: salas }] = await Promise.all([getNotifications(supabase, 12, profile.id), getSettings(supabase), getActivePopup(supabase, profile.id), supabase.rpc("unread_dm_count"), supabase.rpc("entrena_open"), supabase.rpc("onboarding_feedback_due"), supabase.from("rules_acceptances").select("accepted_at").eq("user_id", profile.id).maybeSingle(), supabase.rpc("salas_open")]);
   // Si la consulta falla, no se bloquea a nadie
   const rulesDue = profile.role === "alumno" && !rules.error && !rules.data?.accepted_at;
   const referral = popup?.link === "/referidos" ? await getReferralInfo(supabase, profile.id) : null;
@@ -39,16 +40,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const seenAt = profile.notifications_seen_at ?? new Date().toISOString();
 
   return (
+    <SalasProvider enabled={!!salas}>
     <div className="min-h-dvh lg:grid lg:grid-cols-[260px_1fr]">
       <aside className="hidden lg:flex sticky top-0 z-40 h-dvh flex-col justify-between border-r border-line px-5 py-7">
-        <div className="space-y-10">
+        <div className="flex min-h-0 flex-col gap-8">
           <div className="flex items-center justify-between pl-2">
             <Link href="/"><Logo size={18} /></Link>
             <NotificationBell items={notes} seenAt={seenAt} align="left" rosa={{ name: settings.rosa_name, avatar: settings.rosa_avatar_url }} />
           </div>
-          <SideNav csm={csm} adminHref={adminHref} unread={unread} community={community} entrena={!!entrena} />
+          {/* Con pantallas bajas se desplaza solo el menú: el perfil y salir siempre a la vista */}
+          <div className="min-h-0 overflow-y-auto scrollbar-none"><SideNav csm={csm} adminHref={adminHref} unread={unread} community={community} entrena={!!entrena} salas={!!salas} /></div>
         </div>
-        <div className="space-y-3">
+        <div className="space-y-3 pt-4 shrink-0">
           <Link href="/perfil" className="flex items-center gap-3 rounded-[14px] p-2 hover:bg-surface">
             <Avatar name={profile.full_name} url={profile.avatar_url} />
             <div className="min-w-0">
@@ -84,5 +87,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {/* Uno cada vez: primero las normas, luego el feedback de la llamada con Javi y al final los pop-ups */}
       {rulesDue ? <RulesGate /> : feedbackDue ? <FeedbackGate /> : popup && <PopupGate popup={popup} referral={referral} />}
     </div>
+    </SalasProvider>
   );
 }

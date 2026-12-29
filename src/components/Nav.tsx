@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, PlayCircle, MessagesSquare, CalendarDays, Trophy, Users, Shield, LayoutGrid, NotebookPen, Send, Quote, ClipboardList, Target, Flag, Gift } from "lucide-react";
+import { Home, PlayCircle, MessagesSquare, CalendarDays, Trophy, Users, Shield, LayoutGrid, NotebookPen, Send, Quote, ClipboardList, Target, Flag, Gift, Headphones } from "lucide-react";
 
 const items: { href: string; label: string; short?: string; icon: typeof Home }[] = [
   { href: "/", label: "Inicio", icon: Home },
@@ -25,9 +25,11 @@ function active(path: string, href: string) {
 
 const ENTRENA: (typeof items)[number] = { href: "/entrena", label: "Entrena", icon: Target };
 
-export function SideNav({ csm = false, adminHref = null, unread = 0, community = 0, entrena = false }: { csm?: boolean; adminHref?: string | null; unread?: number; community?: number; entrena?: boolean }) {
+const SALAS: (typeof items)[number] = { href: "/salas", label: "Salas", icon: Headphones };
+
+export function SideNav({ csm = false, adminHref = null, unread = 0, community = 0, entrena = false, salas = false }: { csm?: boolean; adminHref?: string | null; unread?: number; community?: number; entrena?: boolean; salas?: boolean }) {
   const path = usePathname();
-  const base = entrena ? items.flatMap((i) => (i.href === "/ranking" ? [ENTRENA, i] : [i])) : items;
+  const base = items.flatMap((i) => (i.href === "/ranking" ? [...(entrena ? [ENTRENA] : []), ...(salas ? [SALAS] : []), i] : [i]));
   const all = [
     ...base,
     ...(csm ? [{ href: "/seguimiento", label: "Seguimiento", icon: ClipboardList }] : []),
