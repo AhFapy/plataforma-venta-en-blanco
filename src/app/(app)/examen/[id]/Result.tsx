@@ -38,9 +38,8 @@ export function Result({ first }: { first: ExamResult }) {
       <section className="rounded-[24px] bg-bg-dark on-dark text-[#f5f4ef] p-7 sm:p-9 space-y-4">
         <p className="text-sm text-[#a4a8a4]">Tu examen · {r.total} de 100</p>
         <h1 className="text-[36px] sm:text-[48px] leading-[1.02] font-semibold tracking-[-0.035em]">{ok ? <>Aprobado. <span className="em">Te lo has ganado.</span></> : <>Todavía no. <span className="em">A por la siguiente.</span></>}</h1>
-        <p className="text-[17px] text-[#c9cec9]">{ok ? "Ya tienes abierta la bolsa de trabajo. En dos días te llega el certificado a tu correo." : r.grave ? "En la llamada has vendido a alguien a quien no le convenía. Eso aquí suspende siempre, aunque el resto esté bien." : "Repasa lo de abajo. Dentro de 7 días puedes volver a intentarlo, con otras preguntas."}</p>
+        <p className="text-[17px] text-[#c9cec9]">{ok ? "Ya tienes abierta la bolsa de trabajo. En 2 días te llegará la respuesta aquí, en la plataforma, y también a tu correo, con tu certificado." : r.grave ? "En la llamada has vendido a alguien a quien no le convenía. Eso aquí suspende siempre, aunque el resto esté bien." : "Repasa lo de abajo. Dentro de 7 días puedes volver a intentarlo, con otras preguntas."}</p>
         <p className="text-sm text-[#a4a8a4]">Modo prueba: esto es lo que vería el alumno. No se abre la bolsa ni se manda ningún correo.</p>
-        {ok && <Link href={`/examen/certificado?id=${r.id}`} className="btn bg-accent text-on-accent font-semibold min-h-11">Ver el certificado</Link>}
       </section>
 
       <section className="feed-card p-5 sm:p-6 space-y-4">
@@ -76,6 +75,7 @@ export function Result({ first }: { first: ExamResult }) {
       )}
       <div className="flex flex-wrap gap-3">
         <Link href={`/seguimiento/examen/${r.id}`} className="btn btn-dark min-h-11">Ver todas las respuestas</Link>
+        {ok && <Link href={`/examen/certificado?id=${r.id}`} className="btn btn-ghost min-h-11">Ver el certificado</Link>}
         <Link href="/seguimiento/examen" className="btn btn-ghost min-h-11">Volver al panel</Link>
       </div>
     </div>
