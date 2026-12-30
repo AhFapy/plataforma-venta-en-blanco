@@ -1,4 +1,4 @@
-// Preguntas abiertas del quiz (0041). Solo la llama el panel, que tiene la clave de la IA, con la misma firma Ed25519 que «examen».
+// Preguntas abiertas del quiz (0042). Solo la llama el panel, que tiene la clave de la IA, con la misma firma Ed25519 que «examen».
 //   { accion: "tomar", id }                   reserva la respuesta y devuelve pregunta, qué se busca y lo que ha escrito
 //   { accion: "nota", id, ok, comentario }    guarda la corrección
 //   { accion: "fallo", id }                   la suelta para poder reintentar
