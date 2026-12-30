@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Check, Eye, Flame, ListOrdered, MessageCircleQuestion, PhoneCall, Trophy } from "lucide-react";
+import { ArrowRight, Check, Eye, Flame, Headphones, ListOrdered, MessageCircleQuestion, PhoneCall, Trophy } from "lucide-react";
 import { requireMember } from "@/lib/auth";
 import { Avatar } from "@/components/Avatar";
 
@@ -8,7 +8,7 @@ type LeagueRow = { user_id: string; full_name: string | null; avatar_url: string
 export default async function EntrenaHub() {
   const { supabase, profile } = await requireMember();
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format(new Date());
-  const [{ data: streak }, { data: run }, { data: board }, { data: sessions }, { data: orderDone }, { count: orderTotal }, { data: simDone }, { count: simTotal }] = await Promise.all([
+  const [{ data: streak }, { data: run }, { data: board }, { data: sessions }, { data: orderDone }, { count: orderTotal }, { data: simDone }, { count: simTotal }, { data: salas }] = await Promise.all([
     supabase.from("game_streaks").select("current,best,last_day").eq("user_id", profile.id).maybeSingle(),
     supabase.from("daily_runs").select("finished,hits").eq("user_id", profile.id).eq("day", today).maybeSingle(),
     supabase.from("league_week").select("user_id,full_name,avatar_url,xp").order("xp", { ascending: false }).limit(100),
@@ -17,6 +17,7 @@ export default async function EntrenaHub() {
     supabase.from("game_order_levels").select("slug", { count: "exact", head: true }).eq("active", true),
     supabase.from("sim_runs").select("scenario,result").eq("user_id", profile.id).in("result", ["cierre", "integridad", "agenda"]),
     supabase.from("game_scenarios").select("slug", { count: "exact", head: true }).eq("active", true),
+    supabase.rpc("salas_open"),
   ]);
 
   const rows = (board ?? []) as LeagueRow[];
@@ -53,6 +54,8 @@ export default async function EntrenaHub() {
           </div>
         </div>
       </section>
+
+      {salas && <GameCard href="/salas" icon={<Headphones size={22} strokeWidth={1.8} />} title="Salas de roleplay" desc="Entra en una sala y practica en directo con otro alumno, con voz, cámara y pantalla." meta="Hasta 6 por sala" />}
 
       <div className="grid sm:grid-cols-2 gap-3">
         <GameCard href="/entrena/ping-pong" icon={<MessageCircleQuestion size={22} strokeWidth={1.8} />} title="Ping Pong de Objeciones" desc="Te sueltan una objeción y tienes 15 segundos. Sin frases de memoria." meta={best("ping_pong") !== null ? `Tu récord: ${best("ping_pong")}` : "3 vidas · 12 objeciones"} />
