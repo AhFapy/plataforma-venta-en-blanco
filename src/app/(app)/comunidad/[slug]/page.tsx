@@ -1,5 +1,6 @@
 import { isStaffRole } from "@/lib/types";
 import Link from "next/link";
+import { Lock } from "lucide-react";
 import { notFound } from "next/navigation";
 import { requireMember } from "@/lib/auth";
 import type { Channel } from "@/lib/types";
@@ -17,6 +18,16 @@ export default async function ChannelPage({ params, searchParams }: { params: Pr
   const { supabase, profile } = await requireMember();
   const { data: channel } = await supabase.from("channels").select("*").eq("slug", slug).maybeSingle<Channel>();
   if (!channel) notFound();
+  if (channel.slug === "bolsa-de-trabajo" && (await supabase.rpc("bolsa_abierta")).data === false) {
+    return (
+      <section className="feed-card max-w-2xl p-6 sm:p-8 space-y-4">
+        <Lock size={22} className="text-ink-muted" aria-hidden />
+        <h2 className="text-[24px] sm:text-[28px] leading-[1.15] font-semibold tracking-[-0.03em]">Primero tienes que aprobar el examen.</h2>
+        <p className="text-ink-muted">Aquí salen las ofertas de closer y setter. Se te abre 2 días después de hacer el examen, si lo has aprobado.</p>
+        <Link href="/examen" className="btn btn-dark min-h-11">Ver el examen</Link>
+      </section>
+    );
+  }
 
   const { data: unread } = await supabase.rpc("unread_posts_by_channel");
   const hadUnread = ((unread ?? []) as { channel_id: string; n: number }[]).some((r) => r.channel_id === channel.id && Number(r.n) > 0);

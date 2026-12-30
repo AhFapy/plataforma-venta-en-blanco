@@ -22,7 +22,7 @@ export default async function ExamBoard() {
     <div className="space-y-6">
       <PageHeader title="Examen de acceso a la" emphasis="bolsa de trabajo." />
       <section className="rounded-[24px] bg-bg-dark on-dark text-[#f5f4ef] p-6 sm:p-8 space-y-4">
-        <p className="text-sm text-[#a4a8a4]">En prueba · solo lo ve el equipo</p>
+        <p className="text-sm text-[#a4a8a4]">Abierto a los alumnos nuevos</p>
         <p className="text-[24px] sm:text-[30px] leading-[1.15] font-semibold tracking-[-0.03em] max-w-xl">Hazlo como si fueras alumno. <span className="em">Se corrige solo.</span></p>
         <div className="flex flex-wrap gap-3">
           <Link href="/examen" className="btn bg-accent text-on-accent font-semibold min-h-11">Hacer el examen <ArrowRight size={15} /></Link>
@@ -33,7 +33,7 @@ export default async function ExamBoard() {
 
       {error || !b ? <p className="text-red-700">No se ha podido cargar. Recarga la página.</p> : (
         <>
-          <p className="text-[15px] text-ink-muted">Se desbloquearía al terminar los módulos 1 a 9, hasta Objeciones. Hoy {b.ready === 1 ? "llega" : "llegan"} <b className="text-ink">{b.ready} de {b.students}</b> alumnos, contando a quien ha visto al menos el 90 %.</p>
+          <p className="text-[15px] text-ink-muted">Se desbloquea al terminar los módulos 1 a 9, hasta Objeciones. Quien ya estaba el 30 de diciembre cuenta como aprobado. Hoy {b.ready === 1 ? "llega" : "llegan"} <b className="text-ink">{b.ready} de {b.students}</b> alumnos, contando a quien ha visto al menos el 90 %.</p>
           <section className="space-y-2.5">
             <h2 className="font-semibold text-[19px] tracking-[-0.02em]">Exámenes hechos</h2>
             {b.attempts.length === 0 && <p className="text-ink-muted">Todavía nadie. El primero puede ser el tuyo.</p>}

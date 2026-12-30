@@ -2,6 +2,8 @@
 //   { accion: "tomar", id }              reserva el examen y devuelve las grabaciones (enlace de 10 min) y qué se busca en cada una
 //   { accion: "nota", id, resultados }   guarda la nota de cada grabación y cierra el examen
 //   { accion: "fallo", id, error }       lo suelta para que se pueda reintentar
+//   { accion: "avisos" }                 avisa en la plataforma de las respuestas que tocan (2 días) y devuelve los correos por mandar
+//   { accion: "avisado", id, error? }    apunta el correo como enviado, o por qué no
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -36,6 +38,16 @@ Deno.serve(async (req) => {
     }
     if (b.accion === "fallo") {
       const { error } = await sb.rpc("exam_grade_failed", { p_id: b.id, p_error: String(b.error ?? "") });
+      if (error) throw error;
+      return json(200, { ok: true });
+    }
+    if (b.accion === "avisos") {
+      const { data, error } = await sb.rpc("exam_release");
+      if (error) throw error;
+      return json(200, { correos: data });
+    }
+    if (b.accion === "avisado") {
+      const { error } = await sb.rpc("exam_email_done", { p_id: b.id, p_error: b.error ?? null });
       if (error) throw error;
       return json(200, { ok: true });
     }

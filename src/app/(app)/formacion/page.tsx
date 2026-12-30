@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Award } from "lucide-react";
 import { requireMember } from "@/lib/auth";
 import { getCurriculum } from "@/lib/data";
 import { PageHeader } from "@/components/PageHeader";
@@ -21,6 +23,13 @@ export default async function Formacion() {
           const ids = courseTree(cur.courses, c.id);
           return <CourseCard key={c.id} c={c} lessons={cur.ordered.filter((l) => ids.has(l.course.id))} completed={cur.completed} />;
         })}
+        <Link href="/examen" className="feed-card p-6 flex flex-col justify-between gap-6 hover:border-brand transition-colors">
+          <Award size={24} className="text-brand" aria-hidden />
+          <div className="space-y-1">
+            <h2 className="font-semibold text-[22px] tracking-[-0.025em]">Examen de certificación</h2>
+            <p className="text-[15px] text-ink-muted">Apruébalo y consigue tu certificado y la bolsa de trabajo.</p>
+          </div>
+        </Link>
         {/* Upsell: vídeo de Javi + WhatsApp */}
         <CirculoCard />
       </div>

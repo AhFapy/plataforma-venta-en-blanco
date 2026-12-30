@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PARTS, PASS, type ExamResult } from "@/lib/examen";
+import { fmtDate } from "@/lib/utils";
 import { Confetti } from "../../entrena/ui";
 import { examResult } from "../actions";
 
-export function Result({ first }: { first: ExamResult }) {
+export function Result({ first, staff }: { first: ExamResult; staff: boolean }) {
   const [r, setR] = useState(first);
   const waiting = r.status === "corrigiendo";
   useEffect(() => {
@@ -18,6 +19,18 @@ export function Result({ first }: { first: ExamResult }) {
     }, 4000);
     return () => clearInterval(t);
   }, [waiting, first.id]);
+
+  // El alumno no ve la nota al acabar: le llega a los 2 días
+  if (!staff && (waiting || r.status === "entregado")) {
+    return (
+      <section className="fade-in max-w-2xl py-12 space-y-4">
+        <p className="label">Examen entregado</p>
+        <h1 className="text-[36px] sm:text-[46px] leading-[1.02] font-semibold tracking-[-0.035em]">Hecho. <span className="em">Ahora nos toca a nosotros.</span></h1>
+        <p className="text-[17px] text-ink-muted">En 2 días te llega la respuesta aquí, en la plataforma, y a tu correo. Si has aprobado, irá con tu certificado y se te abrirá la bolsa de trabajo.</p>
+        <Link href="/" className="btn btn-dark min-h-11">Volver al inicio</Link>
+      </section>
+    );
+  }
 
   if (waiting) {
     return (
@@ -38,8 +51,15 @@ export function Result({ first }: { first: ExamResult }) {
       <section className="rounded-[24px] bg-bg-dark on-dark text-[#f5f4ef] p-7 sm:p-9 space-y-4">
         <p className="text-sm text-[#a4a8a4]">Tu examen · {r.total} de 100</p>
         <h1 className="text-[36px] sm:text-[48px] leading-[1.02] font-semibold tracking-[-0.035em]">{ok ? <>Aprobado. <span className="em">Te lo has ganado.</span></> : <>Todavía no. <span className="em">A por la siguiente.</span></>}</h1>
-        <p className="text-[17px] text-[#c9cec9]">{ok ? "En 2 días te llegará la respuesta aquí, en la plataforma, y también a tu correo, con tu certificado. En ese momento se te abrirá la bolsa de trabajo." : r.grave ? "En la llamada has vendido a alguien a quien no le convenía. Eso aquí suspende siempre, aunque el resto esté bien." : "Repasa lo de abajo. Dentro de 7 días puedes volver a intentarlo, con otras preguntas."}</p>
-        <p className="text-sm text-[#a4a8a4]">Modo prueba: esto es lo que vería el alumno. No se abre la bolsa ni se manda ningún correo.</p>
+        <p className="text-[17px] text-[#c9cec9]">{ok ? "Ya tienes tu certificado y la bolsa de trabajo abierta." : r.grave ? "En la llamada has vendido a alguien a quien no le convenía. Eso aquí suspende siempre, aunque el resto esté bien." : "Repasa lo de abajo y vuelve a intentarlo."}</p>
+        {!ok && !staff && r.retry_at && <p className="text-[17px] text-[#c9cec9]">Puedes repetirlo a partir del <b className="text-[#f5f4ef]">{fmtDate(r.retry_at)}</b>, con otras preguntas.</p>}
+        {staff && <p className="text-sm text-[#a4a8a4]">Tú lo ves al momento porque eres del equipo. A un alumno le llega a los 2 días, aquí y por correo.</p>}
+        {ok && !staff && (
+          <div className="flex flex-wrap gap-3">
+            <Link href={`/examen/certificado?id=${r.id}`} className="btn bg-accent text-on-accent font-semibold min-h-11">Ver mi certificado</Link>
+            <Link href="/comunidad/bolsa-de-trabajo" className="btn min-h-11 bg-white/10">Ir a la bolsa de trabajo</Link>
+          </div>
+        )}
       </section>
 
       <section className="feed-card p-5 sm:p-6 space-y-4">
@@ -73,11 +93,11 @@ export function Result({ first }: { first: ExamResult }) {
           ))}
         </section>
       )}
-      <div className="flex flex-wrap gap-3">
+      {staff && <div className="flex flex-wrap gap-3">
         <Link href={`/seguimiento/examen/${r.id}`} className="btn btn-dark min-h-11">Ver todas las respuestas</Link>
         {ok && <Link href={`/examen/certificado?id=${r.id}`} className="btn btn-ghost min-h-11">Ver el certificado</Link>}
         <Link href="/seguimiento/examen" className="btn btn-ghost min-h-11">Volver al panel</Link>
-      </div>
+      </div>}
     </div>
   );
 }
