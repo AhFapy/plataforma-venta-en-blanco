@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { requireCsm } from "@/lib/auth";
-import type { ExamResult, ExamView } from "@/lib/examen";
+import { fathomShare, ROLEPLAYS, type ExamResult, type ExamView } from "@/lib/examen";
 import { pedirCorreccion } from "@/lib/examen-voz";
 
 type R = { data?: ExamView; error?: string };
@@ -16,10 +16,12 @@ async function call(fn: string, args: Record<string, unknown>): Promise<R> {
   return { data: v };
 }
 
-export async function examStart() {
+export async function examStart(links: string[]): Promise<{ error: string }> {
   const { supabase } = await requireCsm();
-  const { data, error } = await supabase.rpc("exam_start");
-  if (error) redirect("/examen?error=1");
+  const ok = new Set(links.map(fathomShare).filter(Boolean));
+  if (ok.size !== ROLEPLAYS) return { error: `Hacen falta ${ROLEPLAYS} enlaces de Fathom distintos.` };
+  const { data, error } = await supabase.rpc("exam_start", { p_links: [...ok] });
+  if (error) return { error: "No se ha podido empezar. Inténtalo de nuevo." };
   redirect(`/examen/${(data as ExamView).id}`);
 }
 export async function examState(id: string) { return call("exam_state", { p_id: id }); }

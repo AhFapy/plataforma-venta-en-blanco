@@ -13,7 +13,7 @@ export type ExamScores = { situacion: number; error: number; llamada: number; vo
 export type ExamVoice = { objection: string; path: string | null; secs: number; wait: number; transcript?: string | null; score?: number | null; feedback?: string | null; criteria?: Record<string, number> | null };
 export type ExamResult = {
   id: string; user_id: string; name: string | null; status: ExamStatus; started_at: string; finished_at: string | null; graded_at: string | null;
-  total: number | null; scores: ExamScores | null; grave: boolean; code: string | null; grade_error: string | null;
+  total: number | null; scores: ExamScores | null; grave: boolean; code: string | null; roleplays: string[]; grade_error: string | null;
   review: { module: number; title: string | null; ok: number; n: number }[];
   voice: ExamVoice[];
   calls?: { stage: string; lead: string; chose: string; p: number; best: string; grave: boolean }[];
@@ -26,6 +26,13 @@ export const PARTS = [
   { key: "llamada", title: "La llamada", min: 8, weight: 25, desc: "Un lead que no conoces, de principio a fin. Nadie te dirá si vas bien." },
   { key: "voz", title: "Tu voz", min: 5, weight: 25, desc: "Oyes tres objeciones y contestas hablando. Un minuto como mucho y una sola toma." },
 ] as const;
+export const MINUTES = 30;
+export const ROLEPLAYS = 7;
+/** Enlace de compartir de Fathom, sin parámetros. Los de /calls/ no valen: solo los abre su dueño. */
+export function fathomShare(s: string) {
+  const m = s.trim().match(/^(?:https?:\/\/)?(?:www\.)?(fathom\.video\/share\/[A-Za-z0-9_-]+)\/?(?:[?#].*)?$/);
+  return m ? `https://${m[1]}` : null;
+}
 export const PASS = { total: 75, llamada: 60, voz: 60 };
 export const CRITERIA: Record<string, string> = { escucha: "Escucha", pregunta: "Pregunta", sin_presion: "Sin presión", claridad: "Claridad", avance: "Avance" };
 export const STATUS: Record<ExamStatus, string> = { en_curso: "Sin terminar", corrigiendo: "Corrigiendo", apto: "Apto", no_apto: "No apto" };

@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Clock } from "lucide-react";
-import { PARTS, type ExamView } from "@/lib/examen";
+import { MINUTES, PARTS, type ExamView } from "@/lib/examen";
 import { examAnswer, examBegin, examState } from "../actions";
+import { CameraGate, CameraView, useCamera } from "./Camera";
 import { useMic, Voice } from "./Voice";
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -12,7 +13,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
 export function Exam({ first, userId }: { first: ExamView; userId: string }) {
   const router = useRouter();
   const [v, setV] = useState(first);
-  const [left, setLeft] = useState(first.left ?? 0);
+  const [left, setLeft] = useState(first.left ?? MINUTES * 60);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pick, setPick] = useState<number | null>(null);
@@ -20,11 +21,12 @@ export function Exam({ first, userId }: { first: ExamView; userId: string }) {
   const end = useRef(0);
   const box = useRef<HTMLDivElement>(null);
   const mic = useMic();
+  const cam = useCamera();
 
   // El reloj de verdad lo lleva el servidor; este solo se dibuja
   useEffect(() => {
-    if (!v.started) return;
-    end.current = Date.now() + (v.left ?? 0) * 1000;
+    if (v.left === null) return;
+    end.current = Date.now() + v.left * 1000;
     const tick = () => setLeft(Math.max(0, Math.ceil((end.current - Date.now()) / 1000)));
     tick();
     const t = setInterval(tick, 500);
@@ -43,13 +45,15 @@ export function Exam({ first, userId }: { first: ExamView; userId: string }) {
     try { return apply(await f()); } catch { setError("Se ha cortado la conexión. Inténtalo otra vez."); return false; } finally { setBusy(false); }
   }, [apply]);
 
-  // Tiempo agotado: el servidor cierra la parte unos segundos después (la voz se cierra sola en Voice)
-  const out = v.started && left === 0;
+  // Tiempo agotado: el servidor cierra el examen unos segundos después (la voz se cierra sola en Voice)
+  const running = v.left !== null;
+  const out = running && left === 0;
+  const voiceOn = v.part === 4 && v.started;
   useEffect(() => {
-    if (!out || v.part === 4) return;
-    const t = setTimeout(() => run(() => examState(v.id)), 6000);
-    return () => clearTimeout(t);
-  }, [out, v.id, v.part, run]);
+    if (!out || voiceOn) return;
+    const t = setInterval(() => run(() => examState(v.id)), 6000);
+    return () => clearInterval(t);
+  }, [out, v.id, voiceOn, run]);
 
   useEffect(() => { box.current?.scrollTo({ top: v.part === 3 ? box.current.scrollHeight : 0, behavior: "smooth" }); }, [v.idx, v.part, v.started]);
 
@@ -62,9 +66,10 @@ export function Exam({ first, userId }: { first: ExamView; userId: string }) {
         <div className="mx-auto max-w-2xl px-4 py-3 space-y-2.5">
           <div className="flex items-center justify-between gap-3 text-sm">
             <span className="font-medium">Parte {Math.min(v.part, 4)} de 4 · {part.title}</span>
-            {v.started && (
-              <span role="timer" className={`inline-flex items-center gap-1.5 tabular-nums font-semibold rounded-full px-3 py-1 ${left <= 60 ? "bg-red-700 text-white" : "bg-bg-badge"}`}><Clock size={14} /> {clock(left)}</span>
-            )}
+            <div className="flex items-center gap-2.5 shrink-0">
+              <span role="timer" className={`inline-flex items-center gap-1.5 tabular-nums text-[17px] font-semibold rounded-full px-3.5 py-1.5 ${left <= 60 ? "bg-red-700 text-white" : "bg-bg-badge"}`}><Clock size={15} /> {clock(left)}</span>
+              {cam.live && <CameraView stream={cam.stream} />}
+            </div>
           </div>
           <div className="grid grid-cols-4 gap-1.5" aria-hidden>
             {PARTS.map((p, i) => (
@@ -76,13 +81,18 @@ export function Exam({ first, userId }: { first: ExamView; userId: string }) {
         </div>
       </header>
 
-      <div className="mx-auto max-w-2xl px-4 py-7 pb-[calc(3rem+env(safe-area-inset-bottom))]">
+      {/* Tapa, pero no desmonta: si se apaga a mitad de una grabación, la respuesta no se pierde */}
+      {v.status === "en_curso" && !cam.live && !out && <CameraGate running={running} error={cam.error} ask={cam.ask} />}
+
+      <div inert={v.status === "en_curso" && !cam.live && !out} className="mx-auto max-w-2xl px-4 py-7 pb-[calc(3rem+env(safe-area-inset-bottom))]">
         {v.status !== "en_curso" ? (
           <p className="text-center text-ink-muted py-20">Guardando tu examen…</p>
+        ) : out && !voiceOn ? (
+          <p className="text-center text-[19px] font-medium py-20">Se ha acabado el tiempo. Cerrando tu examen…</p>
         ) : !v.started ? (
           <section key={v.part} className="fade-in space-y-6 py-4">
             <div className="space-y-3">
-              <p className="label">{part.min} minutos · vale el {part.weight} %</p>
+              <p className="label">unos {part.min} minutos · vale el {part.weight} %</p>
               <h1 className="text-[36px] sm:text-[46px] leading-[1.02] font-semibold tracking-[-0.035em]">{part.title}</h1>
               <p className="text-[17px] text-ink-muted">{part.desc}</p>
             </div>
@@ -102,8 +112,6 @@ export function Exam({ first, userId }: { first: ExamView; userId: string }) {
             )}
             <button type="button" className="btn btn-dark min-h-11" disabled={busy || (v.part === 4 && !mic.ready)} onClick={() => run(() => examBegin(v.id))}>{busy ? "Un momento…" : <>Empezar esta parte <ArrowRight size={15} /></>}</button>
           </section>
-        ) : out && v.part !== 4 ? (
-          <p className="text-center text-[19px] font-medium py-20">Se ha acabado el tiempo de esta parte.</p>
         ) : v.part === 4 && it ? (
           <Voice key={v.idx} v={v} item={it} userId={userId} stream={mic.stream} askMic={mic.ask} out={out} apply={apply} />
         ) : it && (

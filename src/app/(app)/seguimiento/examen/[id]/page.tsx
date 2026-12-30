@@ -26,6 +26,15 @@ export default async function ExamDetail({ params }: { params: Promise<{ id: str
         {r.status === "corrigiendo" && r.grade_error && <p className="text-red-700 text-sm">La corrección ha fallado y se reintenta sola: {r.grade_error}</p>}
       </div>
 
+      {r.roleplays.length > 0 && (
+        <section className="space-y-3">
+          <H>Sus roleplays</H>
+          <ol className="feed-card divide-y divide-line text-[15px]">
+            {r.roleplays.map((u, i) => <li key={u}><a href={u} target="_blank" rel="noopener noreferrer" className="block px-5 py-3.5 hover:text-brand">Roleplay {i + 1} <span className="text-ink-muted break-all">· {u.replace("https://", "")}</span></a></li>)}
+          </ol>
+        </section>
+      )}
+
       {r.voice.length > 0 && (
         <section className="space-y-3">
           <H>Voz</H>
