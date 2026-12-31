@@ -28,8 +28,8 @@ export function Certificate({ name, date, code, sample }: CertData) {
           <p className="cert-text">ha aprobado el examen del programa Venta en Blanco: situaciones reales, análisis de llamadas, una venta de principio a fin y objeciones respondidas de viva voz.</p>
         </div>
         <footer>
-          <div><span /><b>Javier Marco</b><small>CEO de Trud Sales</small></div>
-          <div><span /><b>Ahmed Mirza</b><small>COO de Trud Sales</small></div>
+          <div><b>Javier Marco</b><small>CEO de Trud Sales</small></div>
+          <div><b>Ahmed Mirza</b><small>COO de Trud Sales</small></div>
           <div className="cert-meta"><b>{day}</b><small>Certificado n.º {code}</small></div>
         </footer>
       </div>

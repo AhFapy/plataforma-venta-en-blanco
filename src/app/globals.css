@@ -151,7 +151,6 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 .cert h1.cert-long { font-size: 5.4cqw; }
 .cert-text { font-size: 1.55cqw; line-height: 1.5; max-width: 43cqw; }
 .cert footer { display: grid; grid-template-columns: 21cqw 21cqw 1fr; gap: 4cqw; align-items: end; font-size: 1.55cqw; }
-.cert footer span { display: block; height: 5cqw; border-bottom: 1px solid #0c1f15; margin-bottom: .9cqw; }
 .cert footer b { font-weight: 600; }
 .cert-meta { text-align: right; }
 .cert-sample { position: absolute; left: 26.5cqw; top: 7.4cqw; font-size: 1.3cqw; font-weight: 600; background: #c5ff5b; color: #0a0a0a; border-radius: 99px; padding: .4cqw 1.4cqw; }
