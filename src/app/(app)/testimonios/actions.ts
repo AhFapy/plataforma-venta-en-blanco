@@ -57,6 +57,23 @@ export async function discardTestimonial(id: string): Promise<R> {
   return { ok: true };
 }
 
+/** «7:19» o «439» a segundos. */
+const secs = (t: string) => {
+  const m = t.trim().match(/^(?:(\d{1,2}):)?(\d{1,3})(?:[.,](\d))?$/);
+  return m ? Number(m[1] ?? 0) * 60 + Number(m[2]) + Number(m[3] ?? 0) / 10 : null;
+};
+
+export async function cutTestimonial(id: string, from: string, to: string): Promise<R> {
+  const u = await uploader();
+  if (!u) return { error: "No autorizado" };
+  const [a, b] = [secs(from), secs(to)];
+  if (a === null || b === null || b - a < 10) return { error: "Escribe el inicio y el final como 0:00 y 7:19" };
+  const { error } = await u.admin.from("testimonial_uploads").update({ start_s: a, end_s: b }).eq("id", id).eq("status", "revisar");
+  if (error) return { error: "No se ha podido guardar el corte" };
+  revalidatePath("/testimonios");
+  return { ok: true };
+}
+
 export async function publishTestimonial(id: string, f: { name: string; title: string; youtube: string }): Promise<R> {
   const u = await uploader();
   if (!u) return { error: "No autorizado" };

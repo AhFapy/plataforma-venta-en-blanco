@@ -2,9 +2,10 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { addTestimonial, discardTestimonial, publishTestimonial, retryTestimonial } from "./actions";
+import { addTestimonial, cutTestimonial, discardTestimonial, publishTestimonial, retryTestimonial } from "./actions";
 
-export type Upload = { id: string; status: string; name: string | null; title: string | null; thumb_url: string | null; error: string | null; created_at: string; claimed_at: string | null };
+export type Upload = { id: string; status: string; name: string | null; title: string | null; thumb_url: string | null; error: string | null; created_at: string; claimed_at: string | null; start_s: number | null; end_s: number | null };
+const mmss = (s: number | null) => { const t = Math.floor(Number(s ?? 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
 type R = { ok?: boolean; error?: string };
 
 export function Uploader({ items }: { items: Upload[] }) {
@@ -43,6 +44,8 @@ export function Uploader({ items }: { items: Upload[] }) {
 
 function Item({ i }: { i: Upload }) {
   const [f, setF] = useState({ name: i.name ?? "", title: i.title ?? "", youtube: "" });
+  const [cut, setCut] = useState({ from: mmss(i.start_s), to: mmss(i.end_s) });
+  const cutSaved = cut.from === mmss(i.start_s) && cut.to === mmss(i.end_s);
   const [msg, setMsg] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [pending, start] = useTransition();
@@ -74,8 +77,13 @@ function Item({ i }: { i: Upload }) {
         <label className="space-y-1"><span className="text-sm text-ink-muted">Nombre</span><input required className="input min-h-11" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
         <label className="space-y-1"><span className="text-sm text-ink-muted">Título</span><input required className="input min-h-11" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
       </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="space-y-1 w-24"><span className="text-sm text-ink-muted">Empieza</span><input className="input min-h-11" value={cut.from} onChange={(e) => setCut({ ...cut, from: e.target.value })} /></label>
+        <label className="space-y-1 w-24"><span className="text-sm text-ink-muted">Acaba</span><input className="input min-h-11" value={cut.to} onChange={(e) => setCut({ ...cut, to: e.target.value })} /></label>
+        {!cutSaved && <button type="button" disabled={pending} onClick={() => run(() => cutTestimonial(i.id, cut.from, cut.to))} className="btn btn-dark min-h-11">Guardar corte</button>}
+      </div>
       <div className="flex flex-wrap gap-2">
-        <a className="btn btn-ghost min-h-11" href={`https://panel.trudsales.com/api/testimonios/video?id=${i.id}`}>Descargar vídeo recortado</a>
+        <a className={`btn btn-ghost min-h-11 ${cutSaved ? "" : "pointer-events-none opacity-40"}`} aria-disabled={!cutSaved} href={`https://panel.trudsales.com/api/testimonios/video?id=${i.id}`}>Descargar vídeo recortado</a>
         {i.thumb_url && <a className="btn btn-ghost min-h-11" href={`${i.thumb_url}&download=miniatura.png`}>Descargar miniatura</a>}
         <button type="button" className="btn btn-ghost min-h-11" onClick={async () => { await navigator.clipboard.writeText(yt); setCopied(true); }}>{copied ? "Título copiado" : "Copiar título de YouTube"}</button>
       </div>
