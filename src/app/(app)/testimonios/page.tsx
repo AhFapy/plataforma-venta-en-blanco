@@ -2,7 +2,6 @@ import { requireMember } from "@/lib/auth";
 import { Avatar } from "@/components/Avatar";
 import { PageHeader } from "@/components/PageHeader";
 import { fmtDate } from "@/lib/utils";
-import { MyTestimonial } from "./MyTestimonial";
 import { Linkify } from "@/components/Linkify";
 import { VideoTestimonials, type VideoTestimonial } from "./VideoTestimonials";
 
@@ -11,9 +10,8 @@ export const metadata = { title: "Testimonios" };
 type T = { id: string; body: string; kind: string; published_at: string; author: { full_name: string | null; avatar_url: string | null } | null };
 
 export default async function Testimonials() {
-  const { supabase, profile } = await requireMember();
-  const [{ data: mine }, { data }, { data: videos }] = await Promise.all([
-    supabase.from("testimonials").select("body,kind,status,review_note").eq("user_id", profile.id).maybeSingle(),
+  const { supabase } = await requireMember();
+  const [{ data }, { data: videos }] = await Promise.all([
     supabase.from("testimonials").select("id,body,kind,published_at,author:profiles!testimonials_user_id_fkey(full_name,avatar_url)").eq("status", "publicado").order("published_at", { ascending: false }),
     supabase.from("video_testimonials").select("id,name,title,youtube_id,duration").eq("published", true).order("position"),
   ]);
@@ -22,13 +20,6 @@ export default async function Testimonials() {
   return (
     <div className="fade-in space-y-8 max-w-3xl">
       <PageHeader title="Testimonios" emphasis="reales." />
-
-      {profile.role === "alumno" && (
-        <section className="card p-6 space-y-4">
-          <p className="label">Tu testimonio</p>
-          <MyTestimonial mine={mine} />
-        </section>
-      )}
 
       {(videos?.length ?? 0) > 0 && (
         <section className="space-y-4">
