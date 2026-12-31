@@ -2,6 +2,7 @@ import { requireMember } from "@/lib/auth";
 import { Avatar } from "@/components/Avatar";
 import { PageHeader } from "@/components/PageHeader";
 import { fmtDate } from "@/lib/utils";
+import { Uploader, type Upload } from "./Uploader";
 import { Linkify } from "@/components/Linkify";
 import { VideoTestimonials, type VideoTestimonial } from "./VideoTestimonials";
 
@@ -15,11 +16,15 @@ export default async function Testimonials() {
     supabase.from("testimonials").select("id,body,kind,published_at,author:profiles!testimonials_user_id_fkey(full_name,avatar_url)").eq("status", "publicado").order("published_at", { ascending: false }),
     supabase.from("video_testimonials").select("id,name,title,youtube_id,duration").eq("published", true).order("position"),
   ]);
+  const { data: can } = await supabase.rpc("can_upload_testimonials");
+  const { data: ups } = can ? await supabase.from("testimonial_uploads").select("id,status,name,title,thumb_url,error,created_at,claimed_at").neq("status", "publicado").order("created_at", { ascending: false }) : { data: null };
   const list = (data ?? []) as unknown as T[];
 
   return (
     <div className="fade-in space-y-8 max-w-3xl">
       <PageHeader title="Testimonios" emphasis="reales." />
+
+      {can && <Uploader items={(ups ?? []) as Upload[]} />}
 
       {(videos?.length ?? 0) > 0 && (
         <section className="space-y-4">
