@@ -1,4 +1,4 @@
-// Testimonios desde Fathom (0046). Solo la llama el panel, con la misma firma Ed25519 que «examen».
+// Testimonios desde Fathom (0046, 0048). Solo la llama el panel, con la misma firma Ed25519 que «examen».
 //   { accion: "tomar", id }                 reserva la subida y devuelve su enlace de Fathom
 //   { accion: "propuesta", id, ... }        guarda nombre, título, corte y miniatura (png en base64)
 //   { accion: "video", id }                 enlace y corte, para descargar el vídeo ya recortado
@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
       return json(200, { subida: data });
     }
     if (b.accion === "video") {
-      const { data, error } = await sb.from("testimonial_uploads").select("fathom_url,name,start_s,end_s").eq("id", b.id).in("status", ["revisar", "publicado"]).maybeSingle();
+      const { data, error } = await sb.from("testimonial_uploads").select("fathom_url,name,start_s,end_s").eq("id", b.id).in("status", ["revisar", "subiendo", "publicado"]).maybeSingle();
       if (error) throw error;
       return json(200, { subida: data });
     }
