@@ -17,7 +17,7 @@ export default async function Testimonials() {
     supabase.from("video_testimonials").select("id,name,title,youtube_id,duration").eq("published", true).order("position"),
   ]);
   const { data: can } = await supabase.rpc("can_upload_testimonials");
-  const { data: ups } = can ? await supabase.from("testimonial_uploads").select("id,status,name,title,thumb_url,error,created_at,claimed_at,start_s,end_s").neq("status", "publicado").order("created_at", { ascending: false }) : { data: null };
+  const { data: ups } = can ? await supabase.from("testimonial_uploads").select("id,status,name,title,thumb_url,error,created_at,claimed_at,start_s,end_s,sent_at").neq("status", "publicado").order("created_at", { ascending: false }) : { data: null };
   const list = (data ?? []) as unknown as T[];
 
   return (

@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { requireCsm } from "@/lib/auth";
 import { fathomShare } from "@/lib/examen";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { finishTestimonial } from "@/lib/testimonios";
 
 type R = { ok?: boolean; error?: string };
 
@@ -40,7 +41,7 @@ export async function addTestimonial(link: string): Promise<R> {
 export async function retryTestimonial(id: string): Promise<R> {
   const u = await uploader();
   if (!u) return { error: "No autorizado" };
-  const { error } = await u.admin.from("testimonial_uploads").update({ status: "analizando", error: null, claimed_at: null, tries: 0 }).eq("id", id).neq("status", "publicado");
+  const { error } = await u.admin.from("testimonial_uploads").update({ status: "analizando", error: null, claimed_at: null, tries: 0 }).eq("id", id).not("status", "in", "(publicado,subiendo)");
   if (error) return { error: "No se ha podido repetir" };
   analizar(id);
   revalidatePath("/testimonios");
@@ -50,7 +51,7 @@ export async function retryTestimonial(id: string): Promise<R> {
 export async function discardTestimonial(id: string): Promise<R> {
   const u = await uploader();
   if (!u) return { error: "No autorizado" };
-  const { error } = await u.admin.from("testimonial_uploads").delete().eq("id", id).neq("status", "publicado");
+  const { error } = await u.admin.from("testimonial_uploads").delete().eq("id", id).not("status", "in", "(publicado,subiendo)");
   if (error) return { error: "No se ha podido quitar" };
   await u.admin.storage.from("testimonios").remove([`${id}.png`]);
   revalidatePath("/testimonios");
@@ -74,21 +75,43 @@ export async function cutTestimonial(id: string, from: string, to: string): Prom
   return { ok: true };
 }
 
+/** Sin enlace lo sube Make a YouTube; con enlace, se publica el que ya está subido. */
 export async function publishTestimonial(id: string, f: { name: string; title: string; youtube: string }): Promise<R> {
   const u = await uploader();
   if (!u) return { error: "No autorizado" };
-  const name = f.name.trim().slice(0, 80), title = f.title.trim().replace(/\.$/, "").slice(0, 140);
-  const yt = f.youtube.trim().match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/video\/)([\w-]{11})(?![\w-])/)?.[1];
+  const name = f.name.trim().slice(0, 80), title = f.title.trim().replace(/\.$/, "").slice(0, 140), link = f.youtube.trim();
   if (!name || !title) return { error: "Faltan el nombre o el título" };
-  if (!yt) return { error: "Pega el enlace del vídeo en YouTube" };
-  const { data: up } = await u.admin.from("testimonial_uploads").select("start_s,end_s").eq("id", id).eq("status", "revisar").maybeSingle();
+  const yt = link.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/video\/)([\w-]{11})(?![\w-])/)?.[1];
+  if (link && !yt) return { error: "Ese enlace no es de un vídeo de YouTube" };
+  const { data: up } = await u.admin.from("testimonial_uploads").select("id,start_s,end_s").eq("id", id).eq("status", "revisar").maybeSingle();
   if (!up) return { error: "Este testimonio no está listo" };
-  const { data: first } = await u.admin.from("video_testimonials").select("position").order("position").limit(1).maybeSingle();
-  const s = Math.round(Number(up.end_s) - Number(up.start_s));
-  const { data: v, error } = await u.admin.from("video_testimonials")
-    .insert({ name, title, youtube_id: yt, duration: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`, position: (first?.position ?? 1) - 1, landings: true }).select("id").single();
-  if (error) return { error: error.code === "23505" ? "Ese vídeo de YouTube ya está en Testimonios" : "No se ha podido publicar" };
-  await u.admin.from("testimonial_uploads").update({ status: "publicado", name, title, video_id: v.id }).eq("id", id);
+  if (yt) {
+    const error = await finishTestimonial(u.admin, { ...up, name, title }, yt);
+    revalidatePath("/testimonios");
+    return error ? { error } : { ok: true };
+  }
+
+  const { data: hook } = await u.admin.from("app_settings").select("value").eq("key", "testimonios_make").maybeSingle();
+  if (!hook?.value) return { error: "Falta conectar YouTube. Mientras, súbelo a mano y pega el enlace" };
+  const key = crypto.randomUUID();
+  // Con «revisar» en el filtro, dos clics seguidos no lo suben dos veces
+  const { data: mine } = await u.admin.from("testimonial_uploads").update({ status: "subiendo", name, title, send_key: key, sent_at: new Date().toISOString(), error: null }).eq("id", id).eq("status", "revisar").select("id");
+  if (!mine?.length) return { error: "Este testimonio ya se está subiendo" };
+  const r = await fetch(hook.value, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, key }), signal: AbortSignal.timeout(15_000) }).catch(() => null);
+  if (!r?.ok) {
+    await u.admin.from("testimonial_uploads").update({ status: "revisar", send_key: null }).eq("id", id).eq("send_key", key);
+    return { error: "Make no responde. Prueba en un minuto" };
+  }
+  revalidatePath("/testimonios");
+  return { ok: true };
+}
+
+/** Si Make se queda colgado, se puede volver a revisar. La llave vieja deja de valer. */
+export async function stopTestimonial(id: string): Promise<R> {
+  const u = await uploader();
+  if (!u) return { error: "No autorizado" };
+  const { error } = await u.admin.from("testimonial_uploads").update({ status: "revisar", send_key: null }).eq("id", id).eq("status", "subiendo").lt("sent_at", new Date(Date.now() - 15 * 60_000).toISOString());
+  if (error) return { error: "No se ha podido parar" };
   revalidatePath("/testimonios");
   return { ok: true };
 }
