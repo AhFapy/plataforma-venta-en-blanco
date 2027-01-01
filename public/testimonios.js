@@ -5,7 +5,7 @@
   if (window.__trudTestimonios) return;
   window.__trudTestimonios = 1;
   var BASE = "4dk6xIC-X3w", CARD = ".vbt-card, .tm__c, button.tv";
-  var api = new URL("/api/testimonios/landings", document.currentScript.src).href;
+  var api = new URL("/api/testimonios/landings", (document.currentScript && document.currentScript.src) || "https://alumnos.trudsales.com").href;
 
   function bases() {
     var out = [];
@@ -43,7 +43,7 @@
         var f = document.createElement("iframe");
         f.src = "https://www.youtube.com/embed/" + v.youtube_id + "?autoplay=1&rel=0&playsinline=1";
         f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
-        f.allowFullscreen = true; f.title = name;
+        f.allowFullscreen = true; f.title = name; f.style.cssText = "position:absolute;inset:0;width:100%;height:100%;border:0";
         box.textContent = ""; box.appendChild(f);
       };
       box.addEventListener("click", play, true);
