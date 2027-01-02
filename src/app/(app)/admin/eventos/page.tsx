@@ -15,7 +15,7 @@ export default async function AdminEvents() {
   const { supabase } = await requireStaff();
   const [{ data: events }, { data: people }, { data: mentorias }, { data: todos }, { data: fathom }] = await Promise.all([
     // Las mentorías que aún no han sido se gestionan arriba: aquí solo estorban
-    supabase.from("events").select("*").or(`mentoria_id.is.null,starts_at.lt.${new Date().toISOString()}`).order("starts_at", { ascending: false }).limit(10),
+    supabase.from("events").select("*").is("cancelled_at", null).or(`mentoria_id.is.null,starts_at.lt.${new Date().toISOString()}`).order("starts_at", { ascending: false }).limit(10),
     supabase.from("profiles").select("id,full_name").eq("active", true).eq("role", "alumno").order("full_name"),
     supabase.from("mentorias").select("*").order("weekday").order("at_time"),
     supabase.from("profiles").select("id,full_name").eq("active", true).order("full_name"),

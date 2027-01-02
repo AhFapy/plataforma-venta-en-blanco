@@ -43,7 +43,7 @@ export default async function Home() {
       .eq("channel.staff_only_post", false)
       .order("created_at", { ascending: false })
       .limit(10),
-    supabase.from("events").select("*").gte("starts_at", new Date(Date.now() - 2 * 3600_000).toISOString()).order("starts_at").limit(1).maybeSingle(),
+    supabase.from("events").select("*").is("cancelled_at", null).gte("starts_at", new Date(Date.now() - 2 * 3600_000).toISOString()).order("starts_at").limit(1).maybeSingle(),
     supabase.from("leaderboard").select("user_id,full_name,avatar_url,points_month").order("points_month", { ascending: false }).limit(5),
     supabase
       .from("posts")

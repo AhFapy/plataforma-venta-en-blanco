@@ -36,7 +36,7 @@ export function ActionForm({
     >
       {children}
       <div className="flex items-center gap-3 mt-4">
-        <button className="btn btn-dark !py-2" disabled={pending}>{pending ? "Guardando…" : submit}</button>
+        <button className="btn btn-dark !py-2 min-h-11" disabled={pending}>{pending ? "Guardando…" : submit}</button>
         {res?.error && <span className="text-sm text-red-700">{res.error}</span>}
         {res?.ok && <span className="text-sm text-brand">{res.msg ?? "Guardado"}</span>}
         {res && !res.ok && !res.error && res.msg && <span className="text-sm text-ink-muted">{res.msg}</span>}

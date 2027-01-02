@@ -17,7 +17,7 @@ export async function getServiceMetrics(supabase: SupabaseClient, students: Stud
     supabase.from("event_views").select("user_id").gte("viewed_at", d30).limit(10000),
     supabase.from("lesson_progress").select("user_id").gte("completed_at", d7).limit(10000),
     supabase.from("posts").select("author_id, channel:channels!inner(is_wins)").eq("channel.is_wins", true).limit(5000),
-    supabase.from("events").select("id").lt("starts_at", new Date().toISOString()).order("starts_at", { ascending: false }).limit(4),
+    supabase.from("events").select("id").is("cancelled_at", null).lt("starts_at", new Date().toISOString()).order("starts_at", { ascending: false }).limit(4),
   ]);
 
   const count = (rows: { [k: string]: unknown }[] | null, key: string) =>

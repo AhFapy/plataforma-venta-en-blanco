@@ -35,7 +35,7 @@ export async function GET(req: Request) {
   // 1) Directos de hoy
   const from = new Date(Date.now() - 2 * 3600_000).toISOString();
   const to = new Date(Date.now() + 26 * 3600_000).toISOString();
-  const { data: events } = await db.from("events").select("id,title,starts_at").gte("starts_at", from).lte("starts_at", to);
+  const { data: events } = await db.from("events").select("id,title,starts_at").is("cancelled_at", null).gte("starts_at", from).lte("starts_at", to);
   for (const e of events ?? []) {
     if (new Intl.DateTimeFormat("sv-SE", { timeZone: tz }).format(new Date(e.starts_at)) !== today) continue;
     const ref = `rosa:directo:${e.id}`;

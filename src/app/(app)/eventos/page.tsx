@@ -14,7 +14,7 @@ export default async function Events() {
   const cutoff = new Date(Date.now() - 3 * 3600_000).toISOString();
   const [{ data: upcoming }, { data: past }, { data: att }] = await Promise.all([
     supabase.from("events").select(CAMPOS).gte("starts_at", cutoff).order("starts_at").limit(20),
-    supabase.from("events").select(CAMPOS).lt("starts_at", cutoff).order("starts_at", { ascending: false }).limit(40),
+    supabase.from("events").select(CAMPOS).is("cancelled_at", null).lt("starts_at", cutoff).order("starts_at", { ascending: false }).limit(40),
     supabase.from("event_attendance").select("event_id").eq("user_id", profile.id),
   ]);
   const attended = new Set((att ?? []).map((a) => a.event_id));
@@ -37,7 +37,7 @@ export default async function Events() {
                 {e.description && <p className={`text-sm mt-2 max-w-xl ${i === 0 ? "text-[#a4a8a4]" : "text-ink-muted"}`}>{e.description}</p>}
               </div>
             </div>
-            {e.meeting_url && (
+            {e.cancelled_at ? <span className="rounded-full border border-current px-4 py-2 text-sm">Cancelada</span> : e.meeting_url && (
               <a href={e.meeting_url} target="_blank" rel="noreferrer" className={`btn ${i === 0 ? "bg-accent text-on-accent" : "btn-dark"}`}><Video size={16} /> Entrar</a>
             )}
           </article>

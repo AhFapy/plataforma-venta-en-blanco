@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin, requireStaff } from "@/lib/auth";
 import { enrollStudent } from "@/lib/enroll";
+import { madridToUtc } from "@/lib/madrid";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 type R = { ok?: boolean; error?: string; msg?: string };
@@ -194,12 +195,6 @@ export async function setAttendance(eventId: string, userIds: string[]): Promise
 }
 
 /** "2026-10-12T19:00" en hora de Madrid → ISO UTC */
-function madridToUtc(local: string) {
-  const asUtc = new Date(local + ":00Z");
-  const madrid = new Date(asUtc.toLocaleString("en-US", { timeZone: "Europe/Madrid" }));
-  const utc = new Date(asUtc.toLocaleString("en-US", { timeZone: "UTC" }));
-  return new Date(asUtc.getTime() - (madrid.getTime() - utc.getTime())).toISOString();
-}
 
 export async function setStudentPassword(id: string, password: string): Promise<R> {
   await requireAdmin();

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireMember } from "@/lib/auth";
+import { madridToUtc } from "@/lib/madrid";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const FATHOM = "https://api.fathom.ai/external/v1/webhooks";
@@ -36,4 +37,33 @@ export async function conectarFathom(f: FormData): Promise<{ ok?: boolean; error
   if (error) return { error: "No se ha podido guardar. Prueba otra vez." };
   revalidatePath("/mentorias");
   return { ok: true, msg: "Conectado" };
+}
+
+type R = { ok?: boolean; error?: string; msg?: string };
+const fin = (data: unknown, error: { message: string } | null, msg: string): R => {
+  if (error) { console.error("mentorias", error.message); return { error: "No se ha podido guardar. Prueba otra vez." }; }
+  if (data) return { error: String(data) };
+  revalidatePath("/", "layout");
+  return { ok: true, msg };
+};
+
+/** El día y la hora de siempre. Quién puede, lo comprueba la base. */
+export async function cambiarHorario(f: FormData): Promise<R> {
+  const { supabase } = await requireMember();
+  const { data, error } = await supabase.rpc("mentoria_horario", { p_mentoria: String(f.get("id")), p_weekday: Number(f.get("weekday")), p_time: String(f.get("at_time") ?? "") || null, p_minutes: Number(f.get("minutes")) });
+  return fin(data, error, "Horario cambiado. Hemos avisado a los alumnos.");
+}
+
+export async function moverSesion(f: FormData): Promise<R> {
+  const { supabase } = await requireMember();
+  const cuando = String(f.get("starts_at") ?? "");
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(cuando)) return { error: "Elige día y hora" };
+  const { data, error } = await supabase.rpc("mentoria_mover", { p_event: String(f.get("id")), p_nuevo: madridToUtc(cuando) });
+  return fin(data, error, "Cambiada. Hemos avisado a los alumnos.");
+}
+
+export async function cancelarSesion(id: string): Promise<R> {
+  const { supabase } = await requireMember();
+  const { data, error } = await supabase.rpc("mentoria_mover", { p_event: id });
+  return fin(data, error, "Cancelada");
 }

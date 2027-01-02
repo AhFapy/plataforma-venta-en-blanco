@@ -23,6 +23,7 @@ export async function POST(req: Request) {
       .from("events")
       .select("id,title,starts_at,ends_at,recording_url,mentor:profiles!events_mentor_id_fkey(full_name),g:mentoria_grabaciones(fathom_url,recorded_at,duration_min,transcript)")
       .not("mentoria_id", "is", null)
+      .is("cancelled_at", null)
       .gte("starts_at", new Date(Date.now() - 15 * dia).toISOString())
       .lte("starts_at", new Date(Date.now() + 14 * dia).toISOString())
       .order("starts_at");
