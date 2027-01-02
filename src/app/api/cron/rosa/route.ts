@@ -28,6 +28,10 @@ export async function GET(req: Request) {
   const { data: pend } = await db.from("exam_attempts").select("id").eq("status", "corrigiendo").limit(20);
   await Promise.all((pend ?? []).map((x) => pedirCorreccion(x.id)));
 
+  // Los directos de las mentorías semanales, dos semanas por delante
+  const gen = await db.rpc("mentorias_generar");
+  if (gen.error) console.error("mentorias_generar", gen.error.message);
+
   // 1) Directos de hoy
   const from = new Date(Date.now() - 2 * 3600_000).toISOString();
   const to = new Date(Date.now() + 26 * 3600_000).toISOString();

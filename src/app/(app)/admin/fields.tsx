@@ -78,3 +78,31 @@ export function EventFields({ e }: { e?: EventRow }) {
     </div>
   );
 }
+
+export type Mentoria = { id: string; mentor_id: string; title: string; description: string | null; weekday: number; at_time: string; minutes: number; meeting_url: string; starts_on: string; active: boolean };
+
+export function MentoriaFields({ m, mentores }: { m?: Mentoria; mentores: { id: string; name: string }[] }) {
+  return (
+    <div className="grid sm:grid-cols-2 gap-4">
+      {m && <input type="hidden" name="id" value={m.id} />}
+      <div className="sm:col-span-2"><Field label="Título"><input name="title" className="input" defaultValue={m?.title} maxLength={120} required /></Field></div>
+      <Field label="Quién la da">
+        <select name="mentor_id" className="input" defaultValue={m?.mentor_id ?? ""} required>
+          <option value="" disabled>Elige</option>
+          {mentores.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </select>
+      </Field>
+      <Field label="Día">
+        <select name="weekday" className="input" defaultValue={m?.weekday ?? 1}>
+          {["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"].map((d, i) => <option key={d} value={i + 1}>{d}</option>)}
+        </select>
+      </Field>
+      <Field label="Hora (España)"><input name="at_time" type="time" className="input" defaultValue={m?.at_time.slice(0, 5)} required /></Field>
+      <Field label="Minutos"><input name="minutes" type="number" min={15} max={240} step={5} className="input" defaultValue={m?.minutes ?? 60} required /></Field>
+      <Field label="Enlace de Google Meet"><input name="meeting_url" className="input" defaultValue={m?.meeting_url} required /></Field>
+      <Field label="Empieza la semana del"><input name="starts_on" type="date" className="input" defaultValue={m?.starts_on ?? new Date().toISOString().slice(0, 10)} required /></Field>
+      <div className="sm:col-span-2"><Field label="Descripción (opcional)"><textarea name="description" className="input min-h-16" defaultValue={m?.description ?? ""} /></Field></div>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={m ? m.active : true} /> Activa</label>
+    </div>
+  );
+}

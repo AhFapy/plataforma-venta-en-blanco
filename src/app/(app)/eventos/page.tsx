@@ -6,19 +6,24 @@ import type { EventRow } from "@/lib/types";
 
 export const metadata = { title: "Directos" };
 
+const CAMPOS = "*, mentor:profiles!events_mentor_id_fkey(full_name)";
+const con = (e: EventRow) => (e.mentor?.full_name ? ` · con ${e.mentor.full_name.split(" ")[0]}` : "");
+
 export default async function Events() {
   const { supabase, profile } = await requireMember();
   const cutoff = new Date(Date.now() - 3 * 3600_000).toISOString();
   const [{ data: upcoming }, { data: past }, { data: att }] = await Promise.all([
-    supabase.from("events").select("*").gte("starts_at", cutoff).order("starts_at").limit(20),
-    supabase.from("events").select("*").lt("starts_at", cutoff).order("starts_at", { ascending: false }).limit(40),
+    supabase.from("events").select(CAMPOS).gte("starts_at", cutoff).order("starts_at").limit(20),
+    supabase.from("events").select(CAMPOS).lt("starts_at", cutoff).order("starts_at", { ascending: false }).limit(40),
     supabase.from("event_attendance").select("event_id").eq("user_id", profile.id),
   ]);
   const attended = new Set((att ?? []).map((a) => a.event_id));
 
   return (
     <div className="fade-in space-y-10">
-      <PageHeader title="Sesiones" emphasis="en directo." />
+      <PageHeader title="Sesiones" emphasis="en directo.">
+        {((upcoming ?? []) as EventRow[]).some((e) => e.mentor_id === profile.id) && <a href="/mentorias" className="btn btn-ghost">Tus mentorías</a>}
+      </PageHeader>
       <section className="space-y-3">
         <p className="label">Próximas</p>
         {(upcoming as EventRow[] ?? []).length === 0 && <p className="text-ink-muted">No hay sesiones programadas.</p>}
@@ -28,7 +33,7 @@ export default async function Events() {
               <CalendarDays className={i === 0 ? "text-accent" : "text-brand"} />
               <div>
                 <h2 className="text-lg font-semibold tracking-[-0.02em]">{e.title}</h2>
-                <p className={`text-sm capitalize ${i === 0 ? "text-[#a4a8a4]" : "text-ink-muted"}`}>{fmtDateTime(e.starts_at)} · hora España</p>
+                <p className={`text-sm capitalize ${i === 0 ? "text-[#a4a8a4]" : "text-ink-muted"}`}>{fmtDateTime(e.starts_at)} · hora España<span className="normal-case">{con(e)}</span></p>
                 {e.description && <p className={`text-sm mt-2 max-w-xl ${i === 0 ? "text-[#a4a8a4]" : "text-ink-muted"}`}>{e.description}</p>}
               </div>
             </div>
@@ -64,7 +69,7 @@ export default async function Events() {
                   <article key={e.id} className="card p-5 flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <h3 className="font-medium truncate">{e.title}</h3>
-                      <p className="text-xs text-ink-faint capitalize">{fmtDateTime(e.starts_at)}{attended.has(e.id) ? " · asististe" : ""}</p>
+                      <p className="text-xs text-ink-faint capitalize">{fmtDateTime(e.starts_at)}<span className="normal-case">{con(e)}</span>{attended.has(e.id) ? " · asististe" : ""}</p>
                     </div>
                     {e.recording_url ? (
                       <a href={`/eventos/grabacion/${e.id}`} className="btn btn-ghost !py-2 shrink-0"><PlayCircle size={15} /> Ver</a>

@@ -35,4 +35,4 @@ export type Module = { id: string; course_id: string; title: string; description
 export type Lesson = { id: string; module_id: string; title: string; description: string | null; duration_min: number | null; position: number; published: boolean; updated_at: string };
 export type LessonMedia = { lesson_id: string; video_url: string | null; resources: { label: string; url: string }[] };
 export type Channel = { id: string; slug: string; name: string; description: string | null; emoji: string | null; position: number; staff_only_post: boolean; is_wins: boolean };
-export type EventRow = { id: string; title: string; description: string | null; starts_at: string; ends_at: string | null; meeting_url: string | null; recording_url: string | null };
+export type EventRow = { id: string; title: string; description: string | null; starts_at: string; ends_at: string | null; meeting_url: string | null; recording_url: string | null; mentor_id?: string | null; mentor?: { full_name: string | null } | null };

@@ -148,6 +148,38 @@ export async function saveEvent(f: FormData): Promise<R> {
   return { ok: true };
 }
 
+/** Una mentoría semanal. Los directos los genera la base (0049). */
+export async function saveMentoria(f: FormData): Promise<R> {
+  const { supabase } = await requireStaff();
+  const id = s(f, "id");
+  const meet = s(f, "meeting_url").toLowerCase().match(/[a-z]{3}-[a-z]{4}-[a-z]{3}/)?.[0];
+  const row = {
+    title: s(f, "title"),
+    description: orNull(s(f, "description")),
+    mentor_id: s(f, "mentor_id"),
+    weekday: n(f, "weekday"),
+    at_time: s(f, "at_time"),
+    minutes: n(f, "minutes"),
+    starts_on: s(f, "starts_on"),
+    meeting_url: `https://meet.google.com/${meet}`,
+    active: f.get("active") === "on",
+  };
+  if (!meet) return { error: "El enlace tiene que ser de Google Meet" };
+  if (!row.title || !row.mentor_id || !row.at_time || !row.starts_on) return { error: "Faltan datos" };
+  const { error } = id ? await supabase.from("mentorias").update(row).eq("id", id) : await supabase.from("mentorias").insert(row);
+  if (error) return { error: error.code === "23505" ? "Ese enlace ya lo usa otra mentoría" : error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function deleteMentoria(id: string): Promise<R> {
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.from("mentorias").delete().eq("id", id);
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
 export async function setAttendance(eventId: string, userIds: string[]): Promise<R> {
   const { supabase } = await requireStaff();
   const { data: cur } = await supabase.from("event_attendance").select("user_id").eq("event_id", eventId);
