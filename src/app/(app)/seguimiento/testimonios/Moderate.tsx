@@ -9,7 +9,7 @@ export function Moderate({ id, status }: { id: string; status: string }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
-  const go = (a: "publicar" | "devolver" | "despublicar") => start(async () => {
+  const go = (a: "publicar" | "devolver" | "rechazar" | "despublicar") => start(async () => {
     const r = await moderateTestimonial(id, a, note);
     setMsg(r.error ?? null);
     if (r.ok) router.refresh();
@@ -23,6 +23,7 @@ export function Moderate({ id, status }: { id: string; status: string }) {
       <div className="flex flex-wrap gap-2">
         <button disabled={pending} onClick={() => go("publicar")} className="btn btn-brand !py-2">Publicar</button>
         <button disabled={pending} onClick={() => go("devolver")} className="btn btn-ghost !py-2">Devolver para editar</button>
+        <button disabled={pending} onClick={() => go("rechazar")} className="btn btn-ghost !py-2 text-red-700">Rechazar</button>
       </div>
       {msg && <p className="text-sm text-red-700">{msg}</p>}
     </div>

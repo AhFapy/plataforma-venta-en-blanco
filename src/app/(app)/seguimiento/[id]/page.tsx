@@ -88,7 +88,7 @@ export default async function FollowupDetail({ params }: { params: Promise<{ id:
           ["Proyectos activos", String(o.active_projects)],
           ["Facturación", eur(o.revenue)],
           ["Entrevistas", String(o.interviews)],
-          ["Testimonio", testi ? (testi.status === "publicado" ? "Publicado" : testi.status === "enviado" ? "Enviado, por revisar" : "Borrador") : o.testimonial === "hecho" ? "Hecho" : "Pendiente"],
+          ["Testimonio", testi ? (testi.status === "publicado" ? "Publicado" : testi.status === "enviado" ? "Enviado, por revisar" : testi.status === "rechazado" ? "Rechazado" : "Borrador") : o.testimonial === "hecho" ? "Hecho" : "Pendiente"],
         ].map(([k, v]) => (
           <div key={k} className="card p-4"><p className="text-xs text-ink-muted">{k}</p><p className="mt-1 text-lg font-semibold tabular-nums">{v}</p></div>
         ))}

@@ -62,9 +62,9 @@ export async function startFollowup(f: FormData): Promise<R> {
   return { ok: true };
 }
 
-export async function moderateTestimonial(id: string, action: "publicar" | "devolver" | "despublicar", note?: string): Promise<R> {
+export async function moderateTestimonial(id: string, action: "publicar" | "devolver" | "rechazar" | "despublicar", note?: string): Promise<R> {
   const { supabase } = await requireCsm();
-  const status = action === "publicar" ? "publicado" : action === "devolver" ? "borrador" : "enviado";
+  const status = action === "publicar" ? "publicado" : action === "devolver" ? "borrador" : action === "rechazar" ? "rechazado" : "enviado";
   const { error } = await supabase.from("testimonials").update({ status, review_note: note?.trim() || null }).eq("id", id);
   if (error) return { error: error.message };
   revalidatePath("/seguimiento", "layout");
