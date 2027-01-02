@@ -7,10 +7,13 @@ import Link from "next/link";
 import { eur, type Overview } from "@/lib/followup";
 import { TestimonialRequest } from "../TestimonialRequest";
 import { Linkify } from "@/components/Linkify";
+import { WinStory } from "./WinStory";
 
 export const metadata = { title: "Testimonios · Seguimiento" };
 
 type T = { id: string; body: string; kind: string; status: string; updated_at: string; published_at: string | null; author: { full_name: string | null; avatar_url: string | null } | null };
+
+type W = { post_id: string; status: string; error: string | null; sent_at: string | null; post: { author: { full_name: string | null } | null } | null };
 
 export default async function ModerateTestimonials() {
   const { supabase } = await requireCsm();
@@ -18,6 +21,11 @@ export default async function ModerateTestimonials() {
     supabase.rpc("followup_overview"),
     supabase.from("followups").select("user_id,objective_met,testimonial,testimonial_requested_at,status"),
   ]);
+  // Solo le salen a Javi, Ona y Ahmed: a los demás no les deja la base de datos
+  const { data: ws } = await supabase.from("win_stories")
+    .select("post_id,status,error,sent_at,post:posts(author:profiles!posts_author_id_fkey(full_name))")
+    .in("status", ["pendiente", "publicando"]).order("created_at", { ascending: false });
+  const wins = (ws ?? []) as unknown as W[];
   const { data } = await supabase.from("testimonials")
     .select("id,body,kind,status,updated_at,published_at,author:profiles!testimonials_user_id_fkey(full_name,avatar_url)")
     .in("status", ["enviado", "publicado"]).order("updated_at", { ascending: false });
@@ -65,6 +73,15 @@ export default async function ModerateTestimonials() {
           ))}
         </section>
       ))}
+      {wins.length > 0 && (
+        <section className="space-y-3">
+          <p className="label">Wins para las historias de @ventaenblanco</p>
+          {wins.map((w) => (
+            <WinStory key={w.post_id + w.status} id={w.post_id} name={w.post?.author?.full_name ?? "Alumno"} sending={w.status === "publicando"}
+              stuck={!!w.sent_at && Date.now() - new Date(w.sent_at).getTime() > 10 * 60_000} error={w.error} />
+          ))}
+        </section>
+      )}
       <section className="space-y-3">
         <p className="label">Escritos, por revisar</p>
         {pending.length === 0 && <p className="text-sm text-ink-muted">No hay testimonios esperando revisión.</p>}
